@@ -1,0 +1,4238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Stainless Modular Kitchen - Estimate Builder</title>
+    <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a5f7a;
+            --primary-light: #2a7f9a;
+            --primary-dark: #0d3f50;
+            --accent: #d4844c;
+            --accent-light: #e69966;
+            --bg: #f5f6f7;
+            --card: #ffffff;
+            --text: #1a1a1a;
+            --text-muted: #6c757d;
+            --border: #e0e3e6;
+            --shadow: rgba(26, 95, 122, 0.08);
+            --shadow-lg: rgba(26, 95, 122, 0.12);
+            --success: #28a745;
+            --error: #dc3545;
+        }
+
+        /* Dark Mode - Softer */
+        [data-theme="dark"] {
+            --bg: #2d3748;
+            --card: #3d4a5c;
+            --text: #f7fafc;
+            --text-muted: #cbd5e0;
+            --border: #4a5568;
+            --shadow: rgba(0, 0, 0, 0.2);
+            --shadow-lg: rgba(0, 0, 0, 0.3);
+        }
+
+        [data-theme="dark"] input,
+        [data-theme="dark"] select,
+        [data-theme="dark"] textarea {
+            background: #4a5568;
+            color: var(--text);
+            border-color: var(--border);
+        }
+
+        [data-theme="dark"] .line-items-table th {
+            background: #2d3748;
+        }
+
+        [data-theme="dark"] .configurator,
+        [data-theme="dark"] .accessories-section {
+            background: #2d3748;
+        }
+
+        [data-theme="dark"] .saved-estimate-item {
+            background: #2d3748;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+            font-size: 14px;
+            transition: background 0.3s ease, color 0.3s ease;
+            overscroll-behavior-y: contain;
+        }
+
+        .container { max-width: 1000px; margin: 0 auto; padding: 1rem; }
+
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            text-align: center;
+            box-shadow: 0 2px 10px var(--shadow-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        h1 { font-family: 'Crimson Pro', serif; font-size: 1.2rem; }
+
+        /* Theme Toggle */
+        .theme-toggle {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            border-radius: 20px;
+            padding: 0.4rem 0.8rem;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+        .theme-toggle:hover { background: rgba(255,255,255,0.3); }
+
+        .card {
+            background: var(--card);
+            border-radius: 10px;
+            padding: 1rem;
+            box-shadow: 0 2px 8px var(--shadow);
+            margin-bottom: 1rem;
+            transition: all 0.3s ease;
+            animation: fadeInUp 0.4s ease;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-title {
+            font-family: 'Crimson Pro', serif;
+            font-size: 1.1rem;
+            color: var(--primary);
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 0.6rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .form-group { display: flex; flex-direction: column; }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: var(--text-muted);
+        }
+
+        input, select, textarea {
+            padding: 0.5rem 0.6rem;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            font-size: 0.9rem;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            background: var(--card);
+            color: var(--text);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px rgba(26, 95, 122, 0.1);
+        }
+
+        select:disabled {
+            background-color: #f0f1f2;
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        [data-theme="dark"] select:disabled {
+            background-color: #2d3748;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .btn:hover { transform: translateY(-1px); }
+        .btn:active { transform: translateY(0); }
+        .btn:disabled { background-color: #ccc; cursor: not-allowed; transform: none; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-light); }
+        .btn-secondary { background: var(--accent); color: white; }
+        .btn-secondary:hover:not(:disabled) { background: #c07a42; }
+        .btn-danger { background: #dc3545; color: white; padding: 0.4rem 0.75rem; font-size: 0.75rem; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-copy { background: #17a2b8; color: white; padding: 0.4rem 0.75rem; font-size: 0.75rem; }
+        .btn-copy:hover { background: #138496; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #218838; }
+
+        .line-items-table { width: 100%; border-collapse: collapse; margin-bottom: 0.75rem; font-size: 0.85rem; }
+        .line-items-table th {
+            background: var(--bg);
+            padding: 0.5rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            border-bottom: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+        .line-items-table td { padding: 0.6rem 0.5rem; border-bottom: 1px solid var(--border); }
+        .line-item-row { 
+            transition: all 0.3s ease;
+            animation: slideIn 0.3s ease;
+        }
+        .line-item-row:hover { background: var(--bg); }
+        .line-item-row.dragging { opacity: 0.5; background: var(--primary-light); }
+        .line-item-row.drag-over { border-top: 2px solid var(--primary); }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .item-description { font-size: 0.75rem; color: var(--text-muted); margin-top: 0.2rem; line-height: 1.4; }
+        .item-detail-line { display: block; margin-top: 1px; }
+
+        .drag-handle {
+            cursor: grab;
+            color: var(--text-muted);
+            padding: 0.2rem;
+            font-size: 1rem;
+        }
+        .drag-handle:active { cursor: grabbing; }
+
+        .btn-action {
+            padding: 0.35rem;
+            border: none;
+            border-radius: 5px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 28px;
+            height: 28px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-action-copy { background: #e3f2fd; }
+        .btn-action-copy:hover { background: #2196f3; transform: scale(1.05); }
+        .btn-action-edit { background: #fff3e0; }
+        .btn-action-edit:hover { background: #ff9800; transform: scale(1.05); }
+        .btn-action-delete { background: #ffebee; }
+        .btn-action-delete:hover { background: #f44336; transform: scale(1.05); }
+
+        .accessories-section {
+            margin-top: 0.75rem;
+            padding: 0.75rem;
+            background: var(--bg);
+            border-radius: 6px;
+            transition: background 0.3s ease;
+        }
+        .accessories-section h3 { font-size: 0.9rem; margin-bottom: 0.75rem; }
+        .category-group { margin-bottom: 0.6rem; }
+
+        /* Bottom Section */
+        .bottom-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            flex: 1;
+        }
+
+        .totals-section {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            min-width: 200px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.3rem 0;
+            font-size: 0.85rem;
+            gap: 1.5rem;
+        }
+        .total-row.grand {
+            border-top: 1px solid rgba(255, 255, 255, 0.3);
+            margin-top: 0.3rem;
+            padding-top: 0.5rem;
+        }
+        .total-label { font-size: 0.85rem; }
+        .total-value { font-weight: 700; }
+        .grand .total-label { font-size: 0.95rem; }
+        .grand .total-value { font-size: 1.3rem; }
+
+        /* Skeleton Loading */
+        .skeleton {
+            background: linear-gradient(90deg, var(--border) 25%, var(--bg) 50%, var(--border) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 4px;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .skeleton-text { height: 14px; margin-bottom: 8px; }
+        .skeleton-text:last-child { width: 60%; }
+        .skeleton-box { height: 40px; margin-bottom: 8px; }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-muted);
+        }
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        .empty-state-text {
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+        .empty-state-hint {
+            font-size: 0.75rem;
+            opacity: 0.7;
+        }
+
+        /* Bouncing Dots */
+        .loading-dots {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-right: 8px;
+        }
+        .loading-dots span {
+            width: 8px;
+            height: 8px;
+            background-color: var(--primary);
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .loading-dots span:nth-child(1) { animation-delay: -0.32s; }
+        .loading-dots span:nth-child(2) { animation-delay: -0.16s; }
+        .loading-dots span:nth-child(3) { animation-delay: 0s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        .price-spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(26, 95, 122, 0.2);
+            border-radius: 50%;
+            border-top-color: var(--primary);
+            animation: spin 0.8s linear infinite;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .loading-message {
+            display: flex;
+            align-items: center;
+            padding: 0.6rem;
+            background: #e8f4f8;
+            border-radius: 6px;
+            margin: 0.6rem 0;
+            color: var(--primary);
+            font-weight: 500;
+            font-size: 0.8rem;
+        }
+
+        [data-theme="dark"] .loading-message {
+            background: #4a5568;
+        }
+
+        .error { background: #fee; color: #c00; padding: 0.6rem; border-radius: 6px; margin-bottom: 0.75rem; font-size: 0.85rem; }
+        .success { background: #efe; color: #060; padding: 0.6rem; border-radius: 6px; margin-bottom: 0.75rem; font-size: 0.85rem; }
+        .hidden { display: none !important; }
+
+        /* Undo Toast */
+        .undo-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            z-index: 2000;
+            animation: slideUp 0.3s ease;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .undo-toast button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(100px); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+
+        /* Pull to Refresh Indicator */
+        .pull-indicator {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 50px;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform: translateY(-100%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+        .pull-indicator.visible { transform: translateY(0); }
+
+
+        .modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: var(--card);
+            border-radius: 10px;
+            max-width: 600px;
+            width: 92%;
+            max-height: 80vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            animation: fadeInUp 0.3s ease;
+        }
+        .modal-header {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--bg);
+        }
+        .modal-header h2 { font-family: 'Crimson Pro', serif; color: var(--primary); font-size: 1.2rem; }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            line-height: 1;
+        }
+        .modal-close:hover { color: var(--primary); }
+        .modal-body { padding: 1rem; overflow-y: auto; }
+        .modal-body code { 
+            background: var(--bg); 
+            padding: 0.2rem 0.4rem; 
+            border-radius: 4px; 
+            font-size: 0.75rem;
+            color: var(--primary);
+        }
+
+        /* Bulk Add Styles */
+        .bulk-filter { display: flex; flex-direction: column; gap: 0.25rem; }
+        .bulk-filter label { font-size: 0.75rem; color: var(--text-muted); }
+        .bulk-filter select { 
+            padding: 0.4rem 0.6rem; 
+            border: 1px solid var(--border); 
+            border-radius: 6px; 
+            font-size: 0.85rem;
+            min-width: 140px;
+            background: var(--card);
+            color: var(--text);
+        }
+
+        .bulk-product-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.2rem 0.5rem;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .bulk-product-chip:hover { border-color: var(--primary); }
+        .bulk-product-chip.selected {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+        .bulk-product-chip input { display: none; }
+        
+        .bulk-item-row {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.5rem;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            transition: all 0.2s ease;
+            font-size: 0.8rem;
+        }
+        .bulk-item-row:hover { border-color: var(--primary); }
+        
+        .bulk-item-check { width: 16px; height: 16px; cursor: pointer; flex-shrink: 0; }
+        
+        .bulk-item-info {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            min-width: 180px;
+        }
+        .bulk-item-product { font-weight: 600; color: var(--primary); }
+        .bulk-item-grade {
+            background: var(--primary);
+            color: white;
+            padding: 0.1rem 0.3rem;
+            border-radius: 3px;
+            font-size: 0.65rem;
+            font-weight: 600;
+        }
+        
+        .bulk-item-options {
+            display: flex;
+            gap: 0.3rem;
+            flex-wrap: wrap;
+            flex: 1;
+        }
+        .bulk-item-options select {
+            padding: 0.2rem 0.3rem;
+            font-size: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            background: var(--bg);
+            max-width: 120px;
+        }
+        
+        .bulk-item-dims {
+            display: flex;
+            gap: 0.2rem;
+            align-items: center;
+        }
+        .bulk-item-dims input {
+            width: 40px;
+            padding: 0.2rem;
+            font-size: 0.75rem;
+            text-align: center;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+        }
+        .bulk-item-dims span { font-size: 0.7rem; color: var(--text-muted); }
+        
+        .bulk-qty { width: 35px; padding: 0.2rem; text-align: center; font-size: 0.75rem; border: 1px solid var(--border); border-radius: 3px; }
+        
+        .bulk-item-actions {
+            display: flex;
+            gap: 0.2rem;
+            flex-shrink: 0;
+        }
+        .bulk-item-actions button {
+            padding: 0.2rem 0.4rem;
+            font-size: 0.8rem;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            cursor: pointer;
+            background: var(--bg);
+        }
+        .bulk-item-actions button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .bulk-item-actions .remove-btn:hover { background: #dc3545; border-color: #dc3545; }
+
+        /* Header/Subtotal/Break row styles */
+        .line-item-header {
+            background: var(--primary) !important;
+            color: white;
+        }
+        .line-item-header td { color: white; font-weight: 600; }
+        .line-item-subtotal {
+            background: var(--bg);
+            font-weight: 600;
+        }
+        .line-item-break {
+            height: 8px;
+            background: var(--border);
+        }
+        .line-item-break td { padding: 0 !important; }
+
+        /* Confirmation Toast */
+        .confirmation-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--success);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            z-index: 10000;
+            animation: slideUp 0.3s ease;
+        }
+        .confirmation-toast.hidden { display: none; }
+        .confirmation-toast button {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            padding: 0.3rem 0.6rem;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 20000;
+            backdrop-filter: blur(1px);
+        }
+        .loading-overlay.hidden { display: none; }
+        .loading-overlay-content {
+            background: rgba(255, 255, 255, 0.92);
+            padding: 2rem 3rem;
+            border-radius: 12px;
+            text-align: center;
+            max-width: 400px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+        }
+        [data-theme="dark"] .loading-overlay-content {
+            background: rgba(61, 74, 92, 0.92);
+        }
+
+        /* Toast notification - transparent overlay style */
+        .toast-notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            z-index: 25000;
+            animation: fadeInOut 1.5s ease forwards;
+            pointer-events: none;
+        }
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+
+        /* Item selection checkbox */
+        .item-select-checkbox {
+            width: 16px;
+            height: 16px;
+            cursor: pointer;
+        }
+
+        .saved-estimate-item {
+            background: var(--bg);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            border: 1px solid var(--border);
+            transition: all 0.2s ease;
+        }
+        .saved-estimate-item:hover { border-color: var(--primary); box-shadow: 0 2px 8px var(--shadow); }
+        .saved-estimate-header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 0.5rem; }
+        .saved-estimate-customer { font-weight: 600; font-size: 0.95rem; color: var(--primary); }
+        .saved-estimate-date { color: var(--text-muted); font-size: 0.75rem; }
+        .saved-estimate-total { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
+        .saved-estimate-actions { margin-top: 0.6rem; display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+        .configurator { background: var(--bg); padding: 1rem; border-radius: 8px; margin-top: 0.75rem; transition: background 0.3s ease; }
+
+        .price-preview {
+            background: var(--card);
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-top: 0.75rem;
+            border: 2px solid var(--primary);
+            display: inline-block;
+        }
+        .price-preview-label { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+        .price-preview-value { font-size: 1.4rem; font-weight: 700; color: var(--primary); }
+
+        .customer-row {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .customer-row .form-group {
+            flex: 1;
+            min-width: 150px;
+        }
+        .customer-row .form-group:last-child {
+            flex: 0 0 auto;
+            min-width: 140px;
+        }
+
+        @media print {
+            .no-print { display: none; }
+            body { background: white; }
+            .card { box-shadow: none; border: 1px solid #ddd; }
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 0.6rem; }
+            h1 { font-size: 1rem; }
+            header { padding: 0.6rem 0.75rem; }
+            .form-grid { grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+            .line-items-table { font-size: 0.8rem; }
+            .line-items-table th, .line-items-table td { padding: 0.4rem 0.3rem; }
+            .btn { padding: 0.45rem 0.8rem; font-size: 0.75rem; }
+            .card { padding: 0.75rem; }
+            .accessories-section { padding: 0.6rem; }
+            #accessoriesContainer { grid-template-columns: 1fr !important; gap: 0.5rem !important; }
+            .bottom-section { flex-direction: column; align-items: stretch; }
+            .totals-section { align-self: flex-end; order: -1; margin-bottom: 0.5rem; }
+            .button-group { justify-content: center; width: 100%; }
+            .customer-row { flex-direction: column; align-items: stretch; }
+            .customer-row .form-group { min-width: 100%; }
+        }
+
+        @media (max-width: 400px) {
+            .form-grid { grid-template-columns: 1fr; }
+            .button-group .btn { flex: 1 1 calc(50% - 0.25rem); }
+        }
+    </style>
+</head>
+<body>
+    <div id="pullIndicator" class="pull-indicator">
+        <span>↓ Release to refresh</span>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Stainless Modular Kitchen</h1>
+            <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark Mode">🌙</button>
+        </header>
+
+        <div id="message"></div>
+
+        <div class="card">
+            <div class="customer-row">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="customerName" placeholder="Customer name" oninput="markUnsaved()">
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="date" id="estimateDate" onchange="this.blur(); markUnsaved()">
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes Section -->
+        <div class="card">
+            <div class="form-group">
+                <label>Notes / Remarks</label>
+                <textarea id="estimateNotes" placeholder="Add any notes or special instructions..." oninput="markUnsaved()"></textarea>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; flex-wrap: wrap; gap: 0.5rem;">
+                <h2 class="card-title" style="margin: 0;">Line Items</h2>
+                <button class="btn btn-secondary no-print" onclick="refreshPrices()" title="Fetch latest prices from Google Sheet" style="font-size: 0.75rem; padding: 0.3rem 0.6rem;">🔄 Get Latest Prices</button>
+            </div>
+            <table class="line-items-table">
+                <thead>
+                    <tr>
+                        <th style="width: 3%" class="no-print"><input type="checkbox" id="selectAllItems" onchange="toggleSelectAll(this)" title="Select All"></th>
+                        <th style="width: 3%" class="no-print"></th>
+                        <th style="width: 8%">#</th>
+                        <th style="width: 30%">Product</th>
+                        <th style="width: 8%">Qty</th>
+                        <th style="width: 13%">Unit</th>
+                        <th style="width: 13%">Amount</th>
+                        <th style="width: 22%" class="no-print">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="lineItemsContainer"></tbody>
+            </table>
+            <div class="no-print" style="display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem;">
+                <button class="btn btn-secondary" onclick="addNewLineItem()">+ Add Item</button>
+                <button class="btn btn-secondary" onclick="openBulkAdd()">📦 Bulk Add</button>
+                <button class="btn btn-secondary" onclick="openCSVImport()">📋 CSV Import</button>
+                <button class="btn btn-secondary" onclick="addCustomItem()">✏️ Custom Item</button>
+                <button class="btn btn-secondary" onclick="addHeaderRow()">📑 Header</button>
+                <button class="btn btn-secondary" onclick="addSubtotalRow()">➕ Subtotal</button>
+                <button class="btn btn-secondary" onclick="addLineBreak()">➖ Break</button>
+                <button class="btn btn-secondary" id="bulkEditBtn" onclick="openBulkEdit()" style="display: none;">✏️ Bulk Edit</button>
+            </div>
+        </div>
+
+        <div id="configurator" class="card hidden no-print">
+            <h2 class="card-title">Configure Product</h2>
+            
+            <div class="form-group">
+                <label>Select Product *</label>
+                <select id="productSelect" onchange="handleProductChange()">
+                    <option value="">Loading products...</option>
+                </select>
+            </div>
+
+            <div id="loadingProductDetails" class="loading-message hidden">
+                <div class="loading-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+                <span>Loading product details</span>
+            </div>
+
+            <!-- Skeleton Loading for Product Details -->
+            <div id="skeletonLoading" class="hidden">
+                <div class="skeleton skeleton-box"></div>
+                <div class="skeleton skeleton-text"></div>
+                <div class="skeleton skeleton-text"></div>
+            </div>
+
+            <div id="dimensionsSection" class="hidden">
+                <div class="configurator">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label id="widthLabel">Width (in) *</label>
+                            <input type="number" id="widthInput" oninput="handleDimensionChange()">
+                        </div>
+                        <div class="form-group">
+                            <label id="depthLabel">Depth (in) *</label>
+                            <input type="number" id="depthInput" oninput="handleDimensionChange()">
+                        </div>
+                        <div class="form-group">
+                            <label id="heightLabel">Height (in) *</label>
+                            <input type="number" id="heightInput" oninput="handleDimensionChange()">
+                        </div>
+                        <div class="form-group">
+                            <label>Material *</label>
+                            <select id="materialSelect" onchange="handleMaterialChange()" disabled>
+                                <option value="">Enter dimensions...</option>
+                                <option value="GI">GI (Galvanized Iron)</option>
+                                <option value="SS202">SS 202</option>
+                                <option value="SS304">SS 304</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="loadingAccessories" class="loading-message hidden">
+                        <div class="loading-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <span>Loading accessories & price</span>
+                    </div>
+
+                    <div id="accessoriesSection" class="accessories-section hidden">
+                        <h3 style="color: var(--primary);">Add-ons</h3>
+                        <div id="accessoriesContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0.75rem;"></div>
+                    </div>
+
+                    <div id="pricePreview" class="price-preview hidden">
+                        <div class="price-preview-label">Unit Price</div>
+                        <div class="price-preview-value">
+                            <span id="livePrice">0</span>
+                            <span id="priceSpinner" class="price-spinner hidden"></span>
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 0.5rem; margin-top: 0.75rem;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Quantity *</label>
+                            <input type="number" id="qtyInput" min="1" value="1">
+                        </div>
+                        <div class="form-group" style="flex: 2;">
+                            <label>Display Name (optional)</label>
+                            <input type="text" id="displayNameInput" placeholder="Custom name for customer">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Drawing No.</label>
+                            <input type="text" id="drawingNoInput" placeholder="e.g., DWG-01">
+                        </div>
+                    </div>
+
+                    <div class="button-group" style="margin-top: 0.75rem;">
+                        <button id="saveItemBtn" class="btn btn-primary" onclick="saveLineItem()" disabled>Save Item</button>
+                        <button class="btn btn-secondary" onclick="cancelConfiguration()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bottom-section no-print">
+            <div class="button-group">
+                <button class="btn btn-secondary" onclick="newEstimate()" title="Ctrl+N">📄 New</button>
+                <button class="btn btn-primary" onclick="exportPDF()" title="Ctrl+P">📥 PDF</button>
+                <button class="btn btn-secondary" onclick="viewSavedEstimates()">📋 Saved</button>
+                <button class="btn btn-secondary" onclick="undoDelete()" title="Ctrl+Z" id="undoBtn" style="display: none;">↩️ Undo</button>
+                <button class="btn btn-secondary" onclick="clearEstimate()">🗑️ Clear</button>
+            </div>
+            <div class="totals-section">
+                <div class="total-row">
+                    <span class="total-label">Sub Total</span>
+                    <span class="total-value"><span id="subTotal">0</span></span>
+                </div>
+                <div class="total-row">
+                    <span class="total-label">GST (18%)</span>
+                    <span class="total-value"><span id="gstAmount">0</span></span>
+                </div>
+                <div class="total-row grand">
+                    <span class="total-label">Grand Total</span>
+                    <span class="total-value"><span id="grandTotal">0</span></span>
+                </div>
+            </div>
+        </div>
+
+        <div id="savedEstimatesModal" class="modal no-print" style="display: none;">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Saved Estimates</h2>
+                    <button class="modal-close" onclick="closeSavedEstimates()">×</button>
+                </div>
+                <div id="savedEstimatesList" class="modal-body"></div>
+            </div>
+        </div>
+
+        <div id="bulkAddModal" class="modal no-print" style="display: none;">
+            <div class="modal-content" style="max-width: 95%; width: 1000px; max-height: 90vh;">
+                <div class="modal-header">
+                    <h2>Add Items in Bulk</h2>
+                    <button class="modal-close" onclick="closeBulkAdd()">×</button>
+                </div>
+                <div class="modal-body" style="padding: 0;">
+                    <!-- Loading State -->
+                    <div id="bulkLoadingState" style="padding: 3rem; text-align: center;">
+                        <div class="loading-dots" style="margin-bottom: 1rem;">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <p id="bulkLoadingMessage" style="color: var(--text-muted);">Loading products...</p>
+                        <p id="bulkLoadingDetail" style="color: var(--text-muted); font-size: 0.8rem;"></p>
+                    </div>
+                    
+                    <!-- Filters Section -->
+                    <div id="bulkFiltersSection" class="hidden" style="padding: 0.75rem; border-bottom: 1px solid var(--border); background: var(--bg);">
+                        <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
+                            <div class="bulk-filter">
+                                <label>Product</label>
+                                <select id="bulkProductFilter" onchange="applyBulkFilters()" style="min-width: 160px;">
+                                    <option value="">All Products</option>
+                                </select>
+                            </div>
+                            <div class="bulk-filter">
+                                <label>Grade</label>
+                                <select id="bulkGradeFilter" onchange="applyBulkFilters()">
+                                    <option value="">All Grades</option>
+                                    <option value="GI">GI</option>
+                                    <option value="SS202">SS202</option>
+                                    <option value="SS304">SS304</option>
+                                </select>
+                            </div>
+                            <button class="btn btn-secondary" onclick="resetBulkFilters()" style="height: 32px; font-size: 0.8rem;">Reset</button>
+                        </div>
+                    </div>
+
+                    <!-- Items List -->
+                    <div id="bulkItemsList" class="hidden" style="padding: 0.5rem; max-height: 55vh; overflow-y: auto;">
+                    </div>
+
+                    <!-- Footer Actions -->
+                    <div id="bulkFooterSection" class="hidden" style="padding: 0.75rem; border-top: 1px solid var(--border); background: var(--bg); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
+                        <span id="bulkSelectedCount" style="color: var(--text-muted); font-size: 0.8rem;">0 items selected</span>
+                        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" onclick="closeBulkAdd()">Cancel</button>
+                            <button class="btn btn-primary" onclick="addBulkItemsToEstimate(false)">Add to Estimate</button>
+                            <button class="btn btn-primary" onclick="addBulkItemsToEstimate(true)" style="background: var(--accent);">Add & Continue</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CSV Import Modal -->
+        <div id="csvImportModal" class="modal no-print" style="display: none;">
+            <div class="modal-content" style="max-width: 95%; max-height: 90vh;">
+                <div class="modal-header">
+                    <h2>CSV Import</h2>
+                    <button class="modal-close" onclick="closeCSVImport()">×</button>
+                </div>
+                <div class="modal-body" style="overflow-y: auto; max-height: calc(90vh - 120px);">
+                    <div id="csvStep1">
+                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.75rem; background: var(--bg); padding: 0.5rem; border-radius: 6px;">
+                            <strong>Format:</strong> Product, Width, Depth, Height, Grade, "Add-ons", Qty, Display Name, Drawing No.<br>
+                            <strong>Note:</strong> Add-ons must be exact names. System will show options if not matched.
+                        </div>
+                        <textarea id="csvInput" placeholder="Base Cabinet,24,24,34,SS202,&quot;Glass Shelf, Lacquered Glass&quot;,1,Kitchen Base,DWG-01
+Wall Cabinet,30,12,24,SS304,Soft Close,2,,
+Tall Unit,24,24,84,SS202,,1,Pantry Unit,DWG-02" style="width: 100%; height: 120px; font-family: monospace; font-size: 0.8rem; padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px; resize: vertical; background: var(--bg);"></textarea>
+                        <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+                            <button class="btn btn-primary" onclick="parseCSVForPreview()">Parse & Preview</button>
+                            <button class="btn btn-secondary" onclick="closeCSVImport()">Cancel</button>
+                        </div>
+                    </div>
+                    <div id="csvStep2" style="display: none;">
+                        <div style="margin-bottom: 0.5rem; font-size: 0.85rem;">
+                            <span id="csvPreviewStatus"></span>
+                        </div>
+                        <div style="overflow-x: auto;">
+                            <table id="csvPreviewTable" style="width: 100%; font-size: 0.75rem; border-collapse: collapse;">
+                                <thead>
+                                    <tr style="background: var(--primary); color: white;">
+                                        <th style="padding: 0.5rem; text-align: left;">✓</th>
+                                        <th style="padding: 0.5rem; text-align: left;">Product</th>
+                                        <th style="padding: 0.5rem; text-align: center;">W×D×H</th>
+                                        <th style="padding: 0.5rem; text-align: center;">Grade</th>
+                                        <th style="padding: 0.5rem; text-align: left;">Add-ons</th>
+                                        <th style="padding: 0.5rem; text-align: center;">Qty</th>
+                                        <th style="padding: 0.5rem; text-align: left;">Display Name</th>
+                                        <th style="padding: 0.5rem; text-align: left;">Drawing #</th>
+                                        <th style="padding: 0.5rem; text-align: left;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="csvPreviewBody"></tbody>
+                            </table>
+                        </div>
+                        <div style="margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                            <button class="btn btn-secondary" onclick="showCSVStep1()">← Back to Edit</button>
+                            <button class="btn btn-primary" onclick="importCSVFromPreview()">Import Selected Items</button>
+                            <button class="btn btn-secondary" onclick="closeCSVImport()">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Custom Item Modal -->
+        <div id="customItemModal" class="modal no-print" style="display: none;">
+            <div class="modal-content" style="max-width: 500px;">
+                <div class="modal-header">
+                    <h2>Add Custom Item</h2>
+                    <button class="modal-close" onclick="closeCustomItem()">×</button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label>Product Name *</label>
+                        <input type="text" id="customProductName" placeholder="e.g., Special Corner Unit">
+                    </div>
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="customDescription" placeholder="e.g., Size: 24x24x34 | Grade: SS304" style="height: 60px;"></textarea>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Unit Price *</label>
+                            <input type="number" id="customUnitPrice" placeholder="0">
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Quantity</label>
+                            <input type="number" id="customQty" value="1" min="1">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Drawing No. / Reference</label>
+                        <input type="text" id="customDrawingNo" placeholder="e.g., DWG-001">
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                        <button class="btn btn-primary" onclick="saveCustomItem()">Add Item</button>
+                        <button class="btn btn-secondary" onclick="closeCustomItem()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bulk Edit Modal -->
+        <div id="bulkEditModal" class="modal no-print" style="display: none;">
+            <div class="modal-content" style="max-width: 500px;">
+                <div class="modal-header">
+                    <h2>Bulk Edit Selected Items</h2>
+                    <button class="modal-close" onclick="closeBulkEdit()">×</button>
+                </div>
+                <div class="modal-body">
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Only fields common to all selected items can be edited.</p>
+                    <div id="bulkEditFields"></div>
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                        <button class="btn btn-primary" onclick="applyBulkEdit()">Apply Changes</button>
+                        <button class="btn btn-secondary" onclick="closeBulkEdit()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rename Item Modal -->
+        <div id="renameModal" class="modal no-print" style="display: none;">
+            <div class="modal-content" style="max-width: 450px;">
+                <div class="modal-header">
+                    <h2>Rename Item</h2>
+                    <button class="modal-close" onclick="closeRenameModal()">×</button>
+                </div>
+                <div class="modal-body">
+                    <p id="renameOriginalName" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;"></p>
+                    <div class="form-group">
+                        <label>Display Name</label>
+                        <input type="text" id="renameDisplayName" placeholder="Custom name for customer">
+                    </div>
+                    <div class="form-group">
+                        <label>Drawing No. / Reference</label>
+                        <input type="text" id="renameDrawingNo" placeholder="e.g., DWG-001, Cabinet A">
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; margin-top: 1rem;">
+                        <button class="btn btn-primary" onclick="saveRename()">Save</button>
+                        <button class="btn btn-secondary" onclick="closeRenameModal()">Cancel</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Confirmation Toast -->
+        <div id="confirmationToast" class="confirmation-toast hidden">
+            <span id="confirmationMessage">Items added!</span>
+            <button onclick="hideConfirmationToast()">OK</button>
+        </div>
+
+        <!-- Loading Overlay -->
+        <div id="loadingOverlay" class="loading-overlay hidden">
+            <div class="loading-overlay-content">
+                <div class="loading-dots" style="margin-bottom: 1rem;">
+                    <span></span><span></span><span></span>
+                </div>
+                <div id="loadingOverlayTitle" style="font-weight: 600; margin-bottom: 0.5rem;">Processing...</div>
+                <div id="loadingOverlayStatus" style="font-size: 0.85rem; color: var(--text-muted);"></div>
+                <div id="loadingOverlayProgress" style="margin-top: 0.5rem; font-size: 0.75rem;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="undoToast" class="undo-toast hidden">
+        <span id="undoMessage">Item deleted</span>
+        <button onclick="undoDelete()">Undo</button>
+    </div>
+
+    <script>
+        const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw3-uYQpcW9JVWZy1SFnGATPoVfBugQ2Zm_SGew0Mm6ABZEAZHwJtwyh7Yecad8Bx2LrA/exec';
+        
+        const CACHE_DURATION = 10 * 60 * 1000;
+        const cache = { products: { data: null, timestamp: 0 }, dimensionRanges: {}, accessories: {}, prices: {} };
+        
+        let products = [];
+        let lineItems = [];
+        let currentEditingIndex = null;
+        let currentAccessories = {};
+        let currentDimensionRanges = {};
+        let isLoadingPrice = false;
+        let currentEstimateId = null;
+        let currentEstimateNumber = null;
+        let priceCalculationTimeout = null;
+        let hasUnsavedChanges = false;
+        let currentLivePrice = 0;
+        let pendingAccessories = [];
+        let deletedItems = []; // For undo functionality
+        let undoTimeout = null;
+        let sortableInstance = null;
+
+        // Format number with Indian locale
+        function formatINR(num) {
+            return Math.round(num).toLocaleString('en-IN');
+        }
+
+        // Get next estimate number
+        function getNextEstimateNumber() {
+            const lastNumber = parseInt(localStorage.getItem('lastEstimateNumber') || '0');
+            const nextNumber = lastNumber + 1;
+            localStorage.setItem('lastEstimateNumber', nextNumber.toString());
+            return nextNumber;
+        }
+
+        function formatEstimateNumber(num) {
+            return '#' + String(num).padStart(3, '0');
+        }
+
+        // Theme Toggle
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            document.querySelector('.theme-toggle').textContent = newTheme === 'dark' ? '☀️' : '🌙';
+            
+            // Haptic feedback
+            if (navigator.vibrate) navigator.vibrate(10);
+        }
+
+        // Load saved theme
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            document.querySelector('.theme-toggle').textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+        }
+
+        // Keyboard Shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key.toLowerCase()) {
+                    case 's':
+                        e.preventDefault();
+                        saveEstimate();
+                        break;
+                    case 'n':
+                        e.preventDefault();
+                        newEstimate();
+                        break;
+                    case 'p':
+                        e.preventDefault();
+                        exportPDF();
+                        break;
+                    case 'z':
+                        if (deletedItems.length > 0) {
+                            e.preventDefault();
+                            undoDelete();
+                        }
+                        break;
+                }
+            }
+        });
+
+        // Pull to Refresh
+        let touchStartY = 0;
+        let isPulling = false;
+
+        document.addEventListener('touchstart', function(e) {
+            if (window.scrollY === 0) {
+                touchStartY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchmove', function(e) {
+            if (window.scrollY === 0 && e.touches[0].clientY > touchStartY + 50) {
+                isPulling = true;
+                document.getElementById('pullIndicator').classList.add('visible');
+            }
+        }, { passive: true });
+
+        document.addEventListener('touchend', function(e) {
+            if (isPulling) {
+                isPulling = false;
+                document.getElementById('pullIndicator').classList.remove('visible');
+                
+                if (hasUnsavedChanges) {
+                    if (confirm('You have unsaved changes. Refresh anyway?')) {
+                        refreshProducts();
+                    }
+                } else {
+                    refreshProducts();
+                }
+            }
+        });
+
+        async function refreshProducts() {
+            cache.products = { data: null, timestamp: 0 };
+            showMessage('Refreshing products...', 'success');
+            if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
+            await loadProducts();
+            showMessage('Products refreshed!', 'success');
+        }
+
+        // Undo Delete
+        function showUndoToast(message) {
+            const toast = document.getElementById('undoToast');
+            document.getElementById('undoMessage').textContent = message;
+            toast.classList.remove('hidden');
+            
+            // Also show undo button
+            document.getElementById('undoBtn').style.display = 'inline-block';
+            
+            if (undoTimeout) clearTimeout(undoTimeout);
+            undoTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+                document.getElementById('undoBtn').style.display = 'none';
+                deletedItems = [];
+            }, 5000);
+        }
+
+        function undoDelete() {
+            if (deletedItems.length > 0) {
+                const { item, index } = deletedItems.pop();
+                lineItems.splice(index, 0, item);
+                renderLineItems();
+                calculateTotals();
+                document.getElementById('undoToast').classList.add('hidden');
+                document.getElementById('undoBtn').style.display = deletedItems.length > 0 ? 'inline-block' : 'none';
+                showMessage('Item restored!', 'success');
+                if (navigator.vibrate) navigator.vibrate(10);
+                autoSaveEstimate();
+            }
+        }
+
+        window.addEventListener('beforeunload', function(e) {
+            if (hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+                return e.returnValue;
+            }
+        });
+
+        function markUnsaved() { hasUnsavedChanges = true; }
+        function markSaved() { hasUnsavedChanges = false; }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            loadTheme();
+            document.getElementById('estimateDate').valueAsDate = new Date();
+            document.getElementById('savedEstimatesModal').addEventListener('click', function(e) {
+                if (e.target === this) closeSavedEstimates();
+            });
+            await loadProducts();
+            renderLineItems();
+            initSortable();
+        });
+
+        // Initialize Sortable for drag and drop
+        function initSortable() {
+            const container = document.getElementById('lineItemsContainer');
+            if (sortableInstance) sortableInstance.destroy();
+            
+            sortableInstance = new Sortable(container, {
+                animation: 150,
+                handle: '.drag-handle',
+                ghostClass: 'dragging',
+                onEnd: function(evt) {
+                    const item = lineItems.splice(evt.oldIndex, 1)[0];
+                    lineItems.splice(evt.newIndex, 0, item);
+                    renderLineItems();
+                    calculateTotals();
+                    markUnsaved();
+                    if (navigator.vibrate) navigator.vibrate(10);
+                }
+            });
+        }
+
+        async function loadProducts() {
+            try {
+                const now = Date.now();
+                if (cache.products.data && (now - cache.products.timestamp) < CACHE_DURATION) {
+                    products = cache.products.data;
+                    populateProductDropdown();
+                    return;
+                }
+                
+                const response = await fetch(`${SCRIPT_URL}?action=getProducts`);
+                const data = await response.json();
+                
+                if (data.error) {
+                    showMessage('Error loading products: ' + data.error, 'error');
+                    return;
+                }
+                
+                products = data.products;
+                cache.products = { data: products, timestamp: now };
+                populateProductDropdown();
+            } catch (error) {
+                showMessage('Cannot connect to server', 'error');
+                document.getElementById('productSelect').innerHTML = '<option value="">Cannot connect</option>';
+            }
+        }
+
+        function populateProductDropdown() {
+            const select = document.getElementById('productSelect');
+            select.innerHTML = '<option value="">Select a product...</option>';
+            products.forEach(product => {
+                const option = document.createElement('option');
+                option.value = product;
+                option.textContent = product;
+                select.appendChild(option);
+            });
+        }
+
+        function addNewLineItem() {
+            currentEditingIndex = null;
+            pendingAccessories = [];
+            document.getElementById('configurator').classList.remove('hidden');
+            document.getElementById('configurator').scrollIntoView({ behavior: 'smooth' });
+            resetConfigurator();
+        }
+
+        async function handleProductChange() {
+            const product = document.getElementById('productSelect').value;
+            
+            document.getElementById('dimensionsSection').classList.add('hidden');
+            document.getElementById('loadingProductDetails').classList.add('hidden');
+            document.getElementById('skeletonLoading').classList.add('hidden');
+            document.getElementById('accessoriesSection').classList.add('hidden');
+            document.getElementById('loadingAccessories').classList.add('hidden');
+            document.getElementById('pricePreview').classList.add('hidden');
+            document.getElementById('saveItemBtn').disabled = true;
+            
+            if (!product) return;
+            
+            // Show skeleton loading
+            document.getElementById('skeletonLoading').classList.remove('hidden');
+            
+            document.getElementById('widthInput').value = '';
+            document.getElementById('depthInput').value = '';
+            document.getElementById('heightInput').value = '';
+            document.getElementById('materialSelect').value = '';
+            document.getElementById('materialSelect').disabled = true;
+            document.getElementById('accessoriesContainer').innerHTML = '';
+            currentLivePrice = 0;
+            
+            const now = Date.now();
+            
+            if (cache.dimensionRanges[product] && (now - cache.dimensionRanges[product].timestamp) < CACHE_DURATION) {
+                currentDimensionRanges = cache.dimensionRanges[product].data;
+                updateDimensionFields(currentDimensionRanges);
+                document.getElementById('skeletonLoading').classList.add('hidden');
+                document.getElementById('dimensionsSection').classList.remove('hidden');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${SCRIPT_URL}?action=getDimensionRanges&product=${encodeURIComponent(product)}`);
+                const data = await response.json();
+                
+                if (!data.error && data.ranges) {
+                    currentDimensionRanges = {
+                        minWidth: Number(data.ranges.minWidth) || 12,
+                        maxWidth: Number(data.ranges.maxWidth) || 48,
+                        minDepth: Number(data.ranges.minDepth) || 12,
+                        maxDepth: Number(data.ranges.maxDepth) || 30,
+                        minHeight: Number(data.ranges.minHeight) || 6,
+                        maxHeight: Number(data.ranges.maxHeight) || 42
+                    };
+                } else {
+                    currentDimensionRanges = {
+                        minWidth: 12, maxWidth: 48,
+                        minDepth: 12, maxDepth: 30,
+                        minHeight: 6, maxHeight: 42
+                    };
+                }
+                
+                cache.dimensionRanges[product] = { data: currentDimensionRanges, timestamp: now };
+                updateDimensionFields(currentDimensionRanges);
+                
+            } catch (error) {
+                console.error('Error:', error);
+                currentDimensionRanges = {
+                    minWidth: 12, maxWidth: 48,
+                    minDepth: 12, maxDepth: 30,
+                    minHeight: 6, maxHeight: 42
+                };
+                updateDimensionFields(currentDimensionRanges);
+            }
+            
+            document.getElementById('skeletonLoading').classList.add('hidden');
+            document.getElementById('dimensionsSection').classList.remove('hidden');
+        }
+
+        function updateDimensionFields(ranges) {
+            const widthInput = document.getElementById('widthInput');
+            const depthInput = document.getElementById('depthInput');
+            const heightInput = document.getElementById('heightInput');
+            
+            widthInput.min = ranges.minWidth;
+            widthInput.max = ranges.maxWidth;
+            widthInput.placeholder = `${ranges.minWidth}-${ranges.maxWidth}`;
+            
+            depthInput.min = ranges.minDepth;
+            depthInput.max = ranges.maxDepth;
+            depthInput.placeholder = `${ranges.minDepth}-${ranges.maxDepth}`;
+            
+            heightInput.min = ranges.minHeight;
+            heightInput.max = ranges.maxHeight;
+            heightInput.placeholder = `${ranges.minHeight}-${ranges.maxHeight}`;
+            
+            document.getElementById('widthLabel').textContent = `Width (${ranges.minWidth}-${ranges.maxWidth})`;
+            document.getElementById('depthLabel').textContent = `Depth (${ranges.minDepth}-${ranges.maxDepth})`;
+            document.getElementById('heightLabel').textContent = `Height (${ranges.minHeight}-${ranges.maxHeight})`;
+        }
+
+        function validateDimension(input, min, max, name) {
+            const value = parseFloat(input.value);
+            if (input.value && (value < min || value > max)) {
+                input.style.borderColor = '#dc3545';
+                input.style.boxShadow = '0 0 0 2px rgba(220, 53, 69, 0.2)';
+                showMessage(`${name} should be between ${min}" and ${max}"`, 'error');
+            } else {
+                input.style.borderColor = '';
+                input.style.boxShadow = '';
+            }
+            return true; // Always allow continue
+        }
+
+        function handleDimensionChange() {
+            const widthInput = document.getElementById('widthInput');
+            const depthInput = document.getElementById('depthInput');
+            const heightInput = document.getElementById('heightInput');
+            const materialSelect = document.getElementById('materialSelect');
+            
+            const width = widthInput.value;
+            const depth = depthInput.value;
+            const height = heightInput.value;
+            
+            // Validate ranges
+            let isValid = true;
+            if (width) {
+                isValid = validateDimension(widthInput, currentDimensionRanges.minWidth, currentDimensionRanges.maxWidth, 'Width') && isValid;
+            }
+            if (depth) {
+                isValid = validateDimension(depthInput, currentDimensionRanges.minDepth, currentDimensionRanges.maxDepth, 'Depth') && isValid;
+            }
+            if (height) {
+                isValid = validateDimension(heightInput, currentDimensionRanges.minHeight, currentDimensionRanges.maxHeight, 'Height') && isValid;
+            }
+            
+            if (width && depth && height && isValid) {
+                materialSelect.disabled = false;
+                materialSelect.querySelector('option[value=""]').textContent = 'Select material...';
+                if (materialSelect.value) {
+                    debouncedCalculatePrice();
+                }
+            } else {
+                materialSelect.disabled = true;
+                materialSelect.querySelector('option[value=""]').textContent = 'Enter dimensions...';
+                document.getElementById('pricePreview').classList.add('hidden');
+                document.getElementById('saveItemBtn').disabled = true;
+            }
+        }
+
+        function debouncedCalculatePrice() {
+            if (priceCalculationTimeout) clearTimeout(priceCalculationTimeout);
+            priceCalculationTimeout = setTimeout(() => calculateLivePrice(), 300);
+        }
+
+        async function handleMaterialChange() {
+            const material = document.getElementById('materialSelect').value;
+            
+            document.getElementById('accessoriesContainer').innerHTML = '';
+            document.getElementById('accessoriesSection').classList.add('hidden');
+            document.getElementById('pricePreview').classList.add('hidden');
+            document.getElementById('saveItemBtn').disabled = true;
+            
+            if (!material) {
+                currentLivePrice = 0;
+                return;
+            }
+            
+            document.getElementById('loadingAccessories').classList.remove('hidden');
+            
+            await calculateLivePrice();
+        }
+
+        function disableAccessorySelects(disabled) {
+            document.querySelectorAll('.accessory-select').forEach(select => {
+                select.disabled = disabled;
+            });
+        }
+
+        function showPriceSpinner(show) {
+            const spinner = document.getElementById('priceSpinner');
+            if (show) {
+                spinner.classList.remove('hidden');
+            } else {
+                spinner.classList.add('hidden');
+            }
+        }
+
+        async function calculateLivePrice(showSpinnerOnPrice = false) {
+            const product = document.getElementById('productSelect').value;
+            const width = document.getElementById('widthInput').value;
+            const depth = document.getElementById('depthInput').value;
+            const height = document.getElementById('heightInput').value;
+            const material = document.getElementById('materialSelect').value;
+
+            if (!product || !width || !depth || !height || !material) return;
+            if (isLoadingPrice) return;
+
+            isLoadingPrice = true;
+            document.getElementById('saveItemBtn').disabled = true;
+            disableAccessorySelects(true);
+            
+            if (showSpinnerOnPrice && !document.getElementById('pricePreview').classList.contains('hidden')) {
+                showPriceSpinner(true);
+            }
+
+            try {
+                const selectedAccessories = [];
+                document.querySelectorAll('.accessory-select').forEach(select => {
+                    if (select.value && select.value !== 'none') {
+                        selectedAccessories.push(select.value);
+                    }
+                });
+
+                const url = `${SCRIPT_URL}?action=calculate&product=${encodeURIComponent(product)}&width=${width}&depth=${depth}&height=${height}&material=${material}&accessories=${encodeURIComponent(selectedAccessories.join(','))}`;
+                
+                const response = await fetch(url);
+                const data = await response.json();
+
+                document.getElementById('loadingAccessories').classList.add('hidden');
+                showPriceSpinner(false);
+
+                if (data.error) {
+                    showMessage('Error: ' + data.error, 'error');
+                    isLoadingPrice = false;
+                    disableAccessorySelects(false);
+                    return;
+                }
+
+                if (data.accessories && Object.keys(data.accessories).length > 0) {
+                    const container = document.getElementById('accessoriesContainer');
+                    if (container.children.length === 0) {
+                        currentAccessories = data.accessories;
+                        displayAccessories(data.accessories);
+                        document.getElementById('accessoriesSection').classList.remove('hidden');
+                        
+                        if (pendingAccessories.length > 0) {
+                            restoreAccessorySelections(pendingAccessories);
+                            pendingAccessories = [];
+                            isLoadingPrice = false;
+                            disableAccessorySelects(false);
+                            await calculateLivePrice();
+                            return;
+                        }
+                    }
+                }
+
+                currentLivePrice = Math.round(data.totalPrice);
+                document.getElementById('livePrice').textContent = formatINR(currentLivePrice);
+                document.getElementById('pricePreview').classList.remove('hidden');
+                document.getElementById('saveItemBtn').disabled = false;
+                disableAccessorySelects(false);
+
+            } catch (error) {
+                console.error('Price calculation error:', error);
+                document.getElementById('loadingAccessories').classList.add('hidden');
+                showPriceSpinner(false);
+                disableAccessorySelects(false);
+            } finally {
+                isLoadingPrice = false;
+            }
+        }
+
+        function displayAccessories(accessories) {
+            const container = document.getElementById('accessoriesContainer');
+            container.innerHTML = '';
+
+            Object.keys(accessories).forEach(category => {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'category-group';
+
+                const label = document.createElement('label');
+                label.textContent = category;
+                label.style.display = 'block';
+                label.style.marginBottom = '0.25rem';
+                label.style.fontWeight = '600';
+                label.style.fontSize = '0.7rem';
+                categoryDiv.appendChild(label);
+
+                const select = document.createElement('select');
+                select.name = `accessory-${category}`;
+                select.className = 'accessory-select';
+                select.dataset.category = category;
+                select.style.width = '100%';
+                select.style.padding = '0.5rem';
+                select.style.border = '1px solid var(--border)';
+                select.style.borderRadius = '6px';
+                select.style.fontSize = '0.85rem';
+                select.onchange = () => calculateLivePrice(true);
+
+                const noneOption = document.createElement('option');
+                noneOption.value = 'none';
+                noneOption.textContent = 'None';
+                select.appendChild(noneOption);
+
+                accessories[category].forEach(acc => {
+                    const option = document.createElement('option');
+                    option.value = acc.name;
+                    option.textContent = `${acc.name} (+${formatINR(acc.price)})`;
+                    select.appendChild(option);
+                });
+
+                categoryDiv.appendChild(select);
+                container.appendChild(categoryDiv);
+            });
+        }
+
+        function restoreAccessorySelections(accessoriesToRestore) {
+            if (!accessoriesToRestore || accessoriesToRestore.length === 0) return;
+            accessoriesToRestore.forEach(accName => {
+                document.querySelectorAll('.accessory-select').forEach(select => {
+                    for (let option of select.options) {
+                        if (option.value === accName) {
+                            select.value = accName;
+                            break;
+                        }
+                    }
+                });
+            });
+        }
+
+        async function saveLineItem() {
+            const product = document.getElementById('productSelect').value;
+            const width = document.getElementById('widthInput').value;
+            const depth = document.getElementById('depthInput').value;
+            const height = document.getElementById('heightInput').value;
+            const material = document.getElementById('materialSelect').value;
+            const qty = parseInt(document.getElementById('qtyInput').value);
+
+            if (!product || !width || !depth || !height || !material || !qty) {
+                showMessage('Please fill all required fields', 'error');
+                return;
+            }
+
+            if (currentLivePrice === 0) {
+                showMessage('Please wait for price calculation', 'error');
+                return;
+            }
+
+            const selectedAccessories = [];
+            const accessoriesWithCategories = [];
+            document.querySelectorAll('.accessory-select').forEach(select => {
+                if (select.value && select.value !== 'none') {
+                    selectedAccessories.push(select.value);
+                    // Also store with category
+                    const category = select.dataset.category || 'Add-on';
+                    accessoriesWithCategories.push({ category: category, name: select.value });
+                }
+            });
+
+            const unitPrice = Math.round(currentLivePrice);
+            const amount = Math.round(unitPrice * qty);
+            
+            const displayName = document.getElementById('displayNameInput').value.trim();
+            const drawingNo = document.getElementById('drawingNoInput').value.trim();
+
+            const lineItem = {
+                product, width, depth, height, material,
+                accessories: [...selectedAccessories],
+                accessoriesWithCategories: [...accessoriesWithCategories],
+                qty, unitPrice, amount,
+                displayName: displayName || undefined,
+                drawingNo: drawingNo || undefined
+            };
+
+            if (currentEditingIndex !== null) {
+                lineItems[currentEditingIndex] = lineItem;
+            } else {
+                lineItems.push(lineItem);
+            }
+
+            renderLineItems();
+            cancelConfiguration();
+            calculateTotals();
+            markUnsaved();
+            showMessage('Line item saved', 'success');
+            if (navigator.vibrate) navigator.vibrate(10);
+            autoSaveEstimate();
+        }
+
+        function formatItemDescription(item) {
+            if (item.type === 'header' || item.type === 'subtotal' || item.type === 'break') {
+                return '';
+            }
+            if (item.type === 'custom') {
+                return item.description || '';
+            }
+            
+            let parts = [];
+            parts.push(`Size: ${item.width}"×${item.depth}"×${item.height}"`);
+            parts.push(`Grade: ${item.material}`);
+            
+            // Accessories with category labels
+            if (item.accessoriesWithCategories && item.accessoriesWithCategories.length > 0) {
+                item.accessoriesWithCategories.forEach(acc => {
+                    parts.push(`${acc.category}: ${acc.name}`);
+                });
+            } else if (item.accessories && item.accessories.length > 0) {
+                // Fallback for old format
+                item.accessories.forEach(acc => {
+                    parts.push(acc);
+                });
+            }
+            
+            if (item.drawingNo) {
+                parts.push(`Ref: ${item.drawingNo}`);
+            }
+            
+            return parts.join(' | ');
+        }
+
+        function renderLineItems() {
+            const container = document.getElementById('lineItemsContainer');
+            
+            if (lineItems.length === 0) {
+                container.innerHTML = `
+                    <tr>
+                        <td colspan="8" style="text-align: center; padding: 1rem; color: var(--text-muted); font-size: 0.85rem;">
+                            No items yet. Click "+ Add Item" to start.
+                        </td>
+                    </tr>`;
+                document.getElementById('bulkEditBtn').style.display = 'none';
+                return;
+            }
+
+            let runningSubtotal = 0;
+            let runningSqft = 0;
+            let runningQty = 0;
+            let itemNumber = 0;
+
+            container.innerHTML = lineItems.map((item, index) => {
+                // Header row
+                if (item.type === 'header') {
+                    runningSubtotal = 0; // Reset subtotal after header
+                    runningSqft = 0;
+                    runningQty = 0;
+                    return `
+                        <tr class="line-item-row line-item-header" data-index="${index}">
+                            <td class="no-print"></td>
+                            <td class="no-print"><span class="drag-handle" style="color: rgba(255,255,255,0.7);">⋮⋮</span></td>
+                            <td colspan="5" style="font-weight: 600;">${item.displayName || item.product || 'Section Header'}</td>
+                            <td class="no-print">
+                                <div style="display: flex; gap: 0.25rem;">
+                                    <button class="btn-action" onclick="editHeaderRow(${index})" title="Edit" style="background: rgba(255,255,255,0.2);">✏️</button>
+                                    <button class="btn-action" onclick="deleteLineItem(${index})" title="Delete" style="background: rgba(255,255,255,0.2);">🗑️</button>
+                                </div>
+                            </td>
+                        </tr>`;
+                }
+                
+                // Subtotal row
+                if (item.type === 'subtotal') {
+                    const subtotalAmount = runningSubtotal;
+                    const totalSqft = runningSqft;
+                    const totalQty = runningQty;
+                    const costPerSqft = totalSqft > 0 ? subtotalAmount / totalSqft : 0;
+                    runningSubtotal = 0; // Reset after showing subtotal
+                    runningSqft = 0;
+                    runningQty = 0;
+                    return `
+                        <tr class="line-item-row line-item-subtotal" data-index="${index}">
+                            <td class="no-print"></td>
+                            <td class="no-print"><span class="drag-handle">⋮⋮</span></td>
+                            <td colspan="3" class="no-print" style="text-align: left; font-size: 0.75rem; color: var(--text-muted);">
+                                📐 ${totalSqft.toFixed(2)} sq.ft. × ${totalQty} pcs | Rs. ${Math.round(costPerSqft)}/sq.ft.
+                            </td>
+                            <td colspan="1" style="text-align: right;">Section Subtotal:</td>
+                            <td><strong>${formatINR(subtotalAmount)}</strong></td>
+                            <td class="no-print">
+                                <button class="btn-action btn-action-delete" onclick="deleteLineItem(${index})" title="Delete">🗑️</button>
+                            </td>
+                        </tr>`;
+                }
+                
+                // Line break
+                if (item.type === 'break') {
+                    return `
+                        <tr class="line-item-row line-item-break" data-index="${index}">
+                            <td class="no-print"></td>
+                            <td class="no-print"><span class="drag-handle">⋮⋮</span></td>
+                            <td colspan="6" style="background: var(--border); height: 4px;"></td>
+                        </tr>`;
+                }
+                
+                // Regular item or custom item
+                itemNumber++;
+                runningSubtotal += item.amount || 0;
+                
+                // Track sq.ft. for subtotal calculation
+                if (!item.type && item.width && item.height) {
+                    const itemSqft = (item.width * item.height) / 144;
+                    runningSqft += itemSqft * (item.qty || 1);
+                    runningQty += item.qty || 1;
+                }
+                
+                const displayName = item.displayName || item.product;
+                const showOriginal = item.displayName && item.displayName !== item.product;
+                
+                // Calculate sq.ft. for regular items
+                let sqftInfo = '';
+                if (!item.type && item.width && item.height) {
+                    const sqft = (item.width * item.height) / 144;
+                    const costPerSqft = item.unitPrice / sqft;
+                    sqftInfo = `<div class="no-print" style="font-size: 0.7rem; color: var(--text-muted); margin-top: 2px;">📐 ${sqft.toFixed(2)} sq.ft. | Rs. ${Math.round(costPerSqft)}/sq.ft.</div>`;
+                }
+
+                return `
+                    <tr class="line-item-row" data-index="${index}">
+                        <td class="no-print"><input type="checkbox" class="item-select-checkbox" onchange="updateBulkEditVisibility()"></td>
+                        <td class="no-print"><span class="drag-handle">⋮⋮</span></td>
+                        <td>${item.drawingNo || itemNumber}</td>
+                        <td>
+                            <strong style="font-size: 0.85rem;">${displayName}</strong>
+                            ${showOriginal ? `<span style="font-size: 0.7rem; color: var(--text-muted);"> (${item.product})</span>` : ''}
+                            <div class="item-description">${formatItemDescription(item)}</div>
+                            ${sqftInfo}
+                        </td>
+                        <td>${item.qty}</td>
+                        <td>${formatINR(item.unitPrice)}</td>
+                        <td><strong>${formatINR(item.amount)}</strong></td>
+                        <td class="no-print">
+                            <div style="display: flex; gap: 0.25rem; flex-wrap: wrap;">
+                                <button class="btn-action btn-action-copy" onclick="copyLineItem(${index})" title="Copy">📋</button>
+                                ${item.type === 'custom' ? `<button class="btn-action btn-action-edit" onclick="editCustomItem(${index})" title="Edit">✏️</button>` : `<button class="btn-action btn-action-edit" onclick="editLineItem(${index})" title="Edit">✏️</button>`}
+                                <button class="btn-action" onclick="openRenameModal(${index})" title="Rename" style="background: #e8f5e9;">🏷️</button>
+                                <button class="btn-action btn-action-delete" onclick="deleteLineItem(${index})" title="Delete">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+            
+            initSortable();
+            updateBulkEditVisibility();
+        }
+
+        function copyLineItem(index) {
+            const item = lineItems[index];
+            
+            // For custom items, header, subtotal, break - just duplicate
+            if (item.type === 'custom' || item.type === 'header' || item.type === 'subtotal' || item.type === 'break') {
+                const copy = JSON.parse(JSON.stringify(item));
+                if (copy.displayName) copy.displayName = copy.displayName + ' (Copy)';
+                lineItems.splice(index + 1, 0, copy);
+                renderLineItems();
+                calculateTotals();
+                markUnsaved();
+                autoSaveEstimate();
+                showMessage('Item duplicated', 'success');
+                return;
+            }
+            
+            // For regular items, open configurator with loading
+            currentEditingIndex = null;
+            pendingAccessories = [...(item.accessories || [])];
+            
+            showLoadingOverlay('Loading Item', item.product, 'Fetching configuration...');
+            
+            document.getElementById('configurator').classList.remove('hidden');
+            document.getElementById('productSelect').value = item.product;
+            
+            setTimeout(async () => {
+                await handleProductChange();
+                
+                document.getElementById('widthInput').value = item.width;
+                document.getElementById('depthInput').value = item.depth;
+                document.getElementById('heightInput').value = item.height;
+                document.getElementById('materialSelect').disabled = false;
+                document.getElementById('materialSelect').value = item.material;
+                document.getElementById('qtyInput').value = item.qty;
+                document.getElementById('displayNameInput').value = item.displayName || '';
+                document.getElementById('drawingNoInput').value = item.drawingNo || '';
+                
+                document.getElementById('accessoriesContainer').innerHTML = '';
+                await handleMaterialChange();
+                
+                hideLoadingOverlay();
+            }, 100);
+            
+            document.getElementById('configurator').scrollIntoView({ behavior: 'smooth' });
+            showMessage('Item copied. Modify and save as new.', 'success');
+        }
+
+        function editLineItem(index) {
+            currentEditingIndex = index;
+            const item = lineItems[index];
+            pendingAccessories = [...(item.accessories || [])];
+            
+            showLoadingOverlay('Loading Item', item.product, 'Fetching configuration...');
+            
+            document.getElementById('configurator').classList.remove('hidden');
+            document.getElementById('productSelect').value = item.product;
+            
+            setTimeout(async () => {
+                await handleProductChange();
+                
+                document.getElementById('widthInput').value = item.width;
+                document.getElementById('depthInput').value = item.depth;
+                document.getElementById('heightInput').value = item.height;
+                document.getElementById('materialSelect').disabled = false;
+                document.getElementById('materialSelect').value = item.material;
+                document.getElementById('qtyInput').value = item.qty;
+                document.getElementById('displayNameInput').value = item.displayName || '';
+                document.getElementById('drawingNoInput').value = item.drawingNo || '';
+                
+                document.getElementById('accessoriesContainer').innerHTML = '';
+                await handleMaterialChange();
+                
+                hideLoadingOverlay();
+            }, 100);
+            
+            document.getElementById('configurator').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function deleteLineItem(index) {
+            const item = lineItems[index];
+            deletedItems.push({ item, index });
+            lineItems.splice(index, 1);
+            renderLineItems();
+            calculateTotals();
+            markUnsaved();
+            showUndoToast(`"${item.product || item.type}" deleted`);
+            if (navigator.vibrate) navigator.vibrate([10, 50, 10]);
+            autoSaveEstimate();
+        }
+
+        function calculateTotals() {
+            const subTotal = lineItems
+                .filter(item => item.type !== 'header' && item.type !== 'subtotal' && item.type !== 'break')
+                .reduce((sum, item) => sum + (item.amount || 0), 0);
+            const gst = Math.round(subTotal * 0.18);
+            const grandTotal = Math.round(subTotal + gst);
+
+            document.getElementById('subTotal').textContent = formatINR(subTotal);
+            document.getElementById('gstAmount').textContent = formatINR(gst);
+            document.getElementById('grandTotal').textContent = formatINR(grandTotal);
+        }
+
+        function resetConfigurator() {
+            document.getElementById('productSelect').value = '';
+            document.getElementById('widthInput').value = '';
+            document.getElementById('depthInput').value = '';
+            document.getElementById('heightInput').value = '';
+            document.getElementById('materialSelect').value = '';
+            document.getElementById('materialSelect').disabled = true;
+            document.getElementById('qtyInput').value = '1';
+            document.getElementById('displayNameInput').value = '';
+            document.getElementById('drawingNoInput').value = '';
+            document.getElementById('dimensionsSection').classList.add('hidden');
+            document.getElementById('loadingProductDetails').classList.add('hidden');
+            document.getElementById('skeletonLoading').classList.add('hidden');
+            document.getElementById('accessoriesSection').classList.add('hidden');
+            document.getElementById('loadingAccessories').classList.add('hidden');
+            document.getElementById('pricePreview').classList.add('hidden');
+            document.getElementById('accessoriesContainer').innerHTML = '';
+            document.getElementById('saveItemBtn').disabled = true;
+            showPriceSpinner(false);
+            currentLivePrice = 0;
+            pendingAccessories = [];
+        }
+
+        function cancelConfiguration() {
+            document.getElementById('configurator').classList.add('hidden');
+            resetConfigurator();
+        }
+
+        function autoSaveEstimate() {
+            const customerName = document.getElementById('customerName').value;
+            if (!customerName || lineItems.length === 0) return;
+            
+            const estimates = JSON.parse(localStorage.getItem('estimates') || '[]');
+            
+            if (!currentEstimateNumber) {
+                currentEstimateNumber = getNextEstimateNumber();
+            }
+            
+            const estimate = {
+                id: currentEstimateId || Date.now(),
+                estimateNumber: currentEstimateNumber,
+                date: document.getElementById('estimateDate').value,
+                customer: {
+                    name: customerName
+                },
+                notes: document.getElementById('estimateNotes').value,
+                lineItems: JSON.parse(JSON.stringify(lineItems)),
+                subTotal: Math.round(parseFloat(document.getElementById('subTotal').textContent.replace(/,/g, ''))),
+                gst: Math.round(parseFloat(document.getElementById('gstAmount').textContent.replace(/,/g, ''))),
+                grandTotal: Math.round(parseFloat(document.getElementById('grandTotal').textContent.replace(/,/g, '')))
+            };
+
+            const existingIndex = estimates.findIndex(est => est.id === estimate.id);
+            if (existingIndex >= 0) {
+                estimates[existingIndex] = estimate;
+            } else {
+                estimates.push(estimate);
+                currentEstimateId = estimate.id;
+            }
+
+            localStorage.setItem('estimates', JSON.stringify(estimates));
+            markSaved();
+        }
+
+        function saveEstimate() {
+            const customerName = document.getElementById('customerName').value;
+            if (!customerName) { showMessage('Please enter customer name', 'error'); return; }
+            if (lineItems.length === 0) { showMessage('Please add at least one line item', 'error'); return; }
+            autoSaveEstimate();
+            showMessage('Estimate saved!', 'success');
+            if (navigator.vibrate) navigator.vibrate(10);
+        }
+
+        // Generate PDF silently and upload to Drive (no download)
+        function silentPDFUpload() {
+            const customerName = document.getElementById('customerName').value || 'Customer';
+            const estimateDate = document.getElementById('estimateDate').value;
+            const notes = document.getElementById('estimateNotes').value;
+            
+            if (lineItems.length === 0) return;
+            
+            if (!currentEstimateNumber) {
+                currentEstimateNumber = getNextEstimateNumber();
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 15;
+            
+            // Header
+            doc.setTextColor(26, 95, 122);
+            doc.setFontSize(28);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Estimate', pageWidth - margin, 25, { align: 'right' });
+            
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(100, 100, 100);
+            doc.text(formatEstimateNumber(currentEstimateNumber), pageWidth - margin, 33, { align: 'right' });
+            
+            doc.setTextColor(26, 95, 122);
+            doc.setFontSize(16);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Stainless Modular Kitchen', margin, 25);
+            
+            doc.setDrawColor(26, 95, 122);
+            doc.setLineWidth(0.5);
+            doc.line(margin, 40, pageWidth - margin, 40);
+            
+            let yPos = 52;
+            doc.setTextColor(100, 100, 100);
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.text('Bill To', margin, yPos);
+            
+            yPos += 6;
+            doc.setTextColor(26, 95, 122);
+            doc.setFontSize(11);
+            doc.setFont('helvetica', 'bold');
+            doc.text(customerName, margin, yPos);
+            
+            doc.setTextColor(100, 100, 100);
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.text('Estimate Date:', pageWidth - margin - 50, 52);
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(10);
+            const formattedDate = new Date(estimateDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            doc.text(formattedDate, pageWidth - margin, 52, { align: 'right' });
+            
+            yPos += 15;
+            
+            // Table - handle different item types
+            let itemNumber = 0;
+            let runningSubtotal = 0;
+            
+            const tableData = [];
+            
+            lineItems.forEach((item, index) => {
+                // Header row
+                if (item.type === 'header') {
+                    tableData.push([
+                        { content: '', styles: { fillColor: [26, 95, 122] } },
+                        { content: item.displayName || item.product, styles: { fillColor: [26, 95, 122], textColor: 255, fontStyle: 'bold' }, colSpan: 4 }
+                    ]);
+                    runningSubtotal = 0; // Reset for next section
+                    return;
+                }
+                
+                // Subtotal row
+                if (item.type === 'subtotal') {
+                    tableData.push([
+                        { content: '', styles: { fillColor: [240, 240, 240] } },
+                        { content: 'Section Subtotal', styles: { fillColor: [240, 240, 240], fontStyle: 'bold', halign: 'right' }, colSpan: 3 },
+                        { content: formatINR(runningSubtotal), styles: { fillColor: [240, 240, 240], fontStyle: 'bold', halign: 'right' } }
+                    ]);
+                    runningSubtotal = 0; // Reset after subtotal
+                    return;
+                }
+                
+                // Line break - empty row with minimal height
+                if (item.type === 'break') {
+                    tableData.push([
+                        { content: '', styles: { fillColor: [220, 220, 220], cellPadding: 1, minCellHeight: 3 }, colSpan: 5 }
+                    ]);
+                    return;
+                }
+                
+                // Regular item or custom item
+                itemNumber++;
+                runningSubtotal += item.amount || 0;
+                
+                const displayName = item.displayName || item.product;
+                let description = displayName;
+                
+                if (item.type === 'custom') {
+                    // Custom item - show description if exists
+                    if (item.description) {
+                        description += `\n${item.description}`;
+                    }
+                    if (item.drawingNo) {
+                        description += `\nRef: ${item.drawingNo}`;
+                    }
+                } else {
+                    // Regular item - show size, grade, accessories with categories
+                    description += `\nSize: ${item.width}" × ${item.depth}" × ${item.height}" | Grade: ${item.material}`;
+                    if (item.accessoriesWithCategories && item.accessoriesWithCategories.length > 0) {
+                        item.accessoriesWithCategories.forEach(acc => {
+                            description += ` | ${acc.category}: ${acc.name}`;
+                        });
+                    } else if (item.accessories && item.accessories.length > 0) {
+                        description += ` | ${item.accessories.join(' | ')}`;
+                    }
+                    if (item.drawingNo) {
+                        description += `\nRef: ${item.drawingNo}`;
+                    }
+                }
+                
+                tableData.push([
+                    item.drawingNo || itemNumber,
+                    description,
+                    item.qty,
+                    formatINR(item.unitPrice),
+                    formatINR(item.amount)
+                ]);
+            });
+            
+            doc.autoTable({
+                startY: yPos,
+                head: [['#', 'Item & Description', 'Qty', 'Rate', 'Amount']],
+                body: tableData,
+                theme: 'plain',
+                headStyles: { 
+                    fillColor: [66, 139, 166], 
+                    textColor: 255, 
+                    fontStyle: 'bold', 
+                    fontSize: 9,
+                    cellPadding: 4,
+                    halign: 'center'
+                },
+                columnStyles: {
+                    0: { cellWidth: 20, halign: 'center' },
+                    1: { cellWidth: 82, halign: 'left' },
+                    2: { cellWidth: 18, halign: 'center' },
+                    3: { cellWidth: 30, halign: 'center' },
+                    4: { cellWidth: 30, halign: 'center' }
+                },
+                styles: { 
+                    fontSize: 9, 
+                    cellPadding: 4,
+                    lineColor: [220, 220, 220],
+                    lineWidth: 0.1
+                },
+                alternateRowStyles: { fillColor: [250, 250, 250] },
+                margin: { left: margin, right: margin },
+                didParseCell: function(data) {
+                    // Handle colSpan for header/subtotal/break rows
+                    if (data.row.raw && data.row.raw[0] && data.row.raw[0].colSpan) {
+                        // This is handled by jspdf-autotable
+                    }
+                }
+            });
+            
+            // Totals
+            let finalY = doc.lastAutoTable.finalY + 2;
+            const subTotal = Math.round(parseFloat(document.getElementById('subTotal').textContent.replace(/,/g, '')));
+            const gst = Math.round(parseFloat(document.getElementById('gstAmount').textContent.replace(/,/g, '')));
+            const grandTotal = Math.round(parseFloat(document.getElementById('grandTotal').textContent.replace(/,/g, '')));
+            
+            doc.autoTable({
+                startY: finalY,
+                body: [
+                    [{ content: 'Sub Total', styles: { textColor: [100, 100, 100] } }, { content: formatINR(subTotal), styles: { halign: 'right' } }],
+                    [{ content: 'GST (18%)', styles: { textColor: [100, 100, 100] } }, { content: formatINR(gst), styles: { halign: 'right' } }],
+                    [{ content: 'Total', styles: { fontStyle: 'bold', textColor: [26, 95, 122], fontSize: 11 } }, { content: 'Rs. ' + formatINR(grandTotal), styles: { halign: 'right', fontStyle: 'bold', textColor: [26, 95, 122], fontSize: 11, fillColor: [240, 248, 250] } }]
+                ],
+                theme: 'plain',
+                styles: { 
+                    fontSize: 9, 
+                    cellPadding: { top: 3, bottom: 3, left: 2, right: 2 }
+                },
+                columnStyles: {
+                    0: { cellWidth: 50 },
+                    1: { cellWidth: 40, halign: 'right' }
+                },
+                tableWidth: 90,
+                margin: { left: pageWidth - margin - 90 }
+            });
+            
+            finalY = doc.lastAutoTable.finalY;
+            
+            // Notes
+            if (notes && notes.trim()) {
+                finalY += 10;
+                doc.setFontSize(9);
+                doc.setTextColor(100, 100, 100);
+                doc.setFont('helvetica', 'bold');
+                doc.text('Notes:', margin, finalY);
+                finalY += 5;
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(0, 0, 0);
+                const splitNotes = doc.splitTextToSize(notes, pageWidth - 2 * margin);
+                doc.text(splitNotes, margin, finalY);
+            }
+            
+            // Footer
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(150, 150, 150);
+            doc.text('Thank you for your business!', pageWidth / 2, pageHeight - 15, { align: 'center' });
+            
+            const filename = `Estimate_${formatEstimateNumber(currentEstimateNumber)}_${customerName.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+            
+            // Upload to Drive (no download)
+            uploadPDFtoDrive(doc, filename, customerName);
+        }
+
+        function clearEstimate() {
+            if (confirm('Clear all line items?')) {
+                lineItems = [];
+                renderLineItems();
+                calculateTotals();
+                markUnsaved();
+            }
+        }
+
+        function newEstimate() {
+            if (lineItems.length > 0 || document.getElementById('customerName').value) {
+                if (!confirm('Start a new estimate? Current estimate will be saved first.')) return;
+                if (document.getElementById('customerName').value && lineItems.length > 0) saveEstimate();
+            }
+            
+            lineItems = [];
+            currentEstimateId = null;
+            currentEstimateNumber = null;
+            document.getElementById('customerName').value = '';
+            document.getElementById('estimateDate').valueAsDate = new Date();
+            document.getElementById('estimateNotes').value = '';
+            renderLineItems();
+            calculateTotals();
+            markSaved();
+            showMessage('New estimate started', 'success');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function exportPDF() {
+            const customerName = document.getElementById('customerName').value || 'Customer';
+            const estimateDate = document.getElementById('estimateDate').value;
+            const notes = document.getElementById('estimateNotes').value;
+            
+            if (lineItems.length === 0) { showMessage('Please add line items before exporting', 'error'); return; }
+
+            // Check for standard charges
+            const chargeTypes = ['Transport', 'Unloading', 'Installation', 'Drawing', 'Consultation'];
+            const missingCharges = [];
+            
+            chargeTypes.forEach(charge => {
+                const exists = lineItems.some(item => 
+                    (item.product && item.product.toLowerCase().includes(charge.toLowerCase())) ||
+                    (item.displayName && item.displayName.toLowerCase().includes(charge.toLowerCase()))
+                );
+                if (!exists) missingCharges.push(charge + ' Charges');
+            });
+
+            if (missingCharges.length > 0) {
+                const proceed = confirm(`Reminder: The following charges may not be added:\n\n• ${missingCharges.join('\n• ')}\n\nDo you want to continue with PDF export?`);
+                if (!proceed) return;
+            }
+
+            if (!currentEstimateNumber) {
+                currentEstimateNumber = getNextEstimateNumber();
+            }
+
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 15;
+            
+            // Header
+            doc.setTextColor(26, 95, 122);
+            doc.setFontSize(28);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Estimate', pageWidth - margin, 25, { align: 'right' });
+            
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(100, 100, 100);
+            doc.text(formatEstimateNumber(currentEstimateNumber), pageWidth - margin, 33, { align: 'right' });
+            
+            doc.setTextColor(26, 95, 122);
+            doc.setFontSize(16);
+            doc.setFont('helvetica', 'bold');
+            doc.text('Stainless Modular Kitchen', margin, 25);
+            
+            doc.setDrawColor(26, 95, 122);
+            doc.setLineWidth(0.5);
+            doc.line(margin, 40, pageWidth - margin, 40);
+            
+            let yPos = 52;
+            doc.setTextColor(100, 100, 100);
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.text('Bill To', margin, yPos);
+            
+            yPos += 6;
+            doc.setTextColor(26, 95, 122);
+            doc.setFontSize(11);
+            doc.setFont('helvetica', 'bold');
+            doc.text(customerName, margin, yPos);
+            
+            doc.setTextColor(100, 100, 100);
+            doc.setFontSize(9);
+            doc.setFont('helvetica', 'normal');
+            doc.text('Estimate Date:', pageWidth - margin - 50, 52);
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(10);
+            const formattedDate = new Date(estimateDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+            doc.text(formattedDate, pageWidth - margin, 52, { align: 'right' });
+            
+            yPos += 15;
+            
+            // Table - handle different item types
+            let itemNumber = 0;
+            let runningSubtotal = 0;
+            
+            const tableData = [];
+            
+            lineItems.forEach((item, index) => {
+                // Header row
+                if (item.type === 'header') {
+                    tableData.push([
+                        { content: '', styles: { fillColor: [26, 95, 122] } },
+                        { content: item.displayName || item.product, styles: { fillColor: [26, 95, 122], textColor: 255, fontStyle: 'bold' }, colSpan: 4 }
+                    ]);
+                    runningSubtotal = 0; // Reset for next section
+                    return;
+                }
+                
+                // Subtotal row
+                if (item.type === 'subtotal') {
+                    tableData.push([
+                        { content: '', styles: { fillColor: [240, 240, 240] } },
+                        { content: 'Section Subtotal', styles: { fillColor: [240, 240, 240], fontStyle: 'bold', halign: 'right' }, colSpan: 3 },
+                        { content: formatINR(runningSubtotal), styles: { fillColor: [240, 240, 240], fontStyle: 'bold', halign: 'right' } }
+                    ]);
+                    runningSubtotal = 0; // Reset after subtotal
+                    return;
+                }
+                
+                // Line break - empty row with minimal height
+                if (item.type === 'break') {
+                    tableData.push([
+                        { content: '', styles: { fillColor: [220, 220, 220], cellPadding: 1, minCellHeight: 3 }, colSpan: 5 }
+                    ]);
+                    return;
+                }
+                
+                // Regular item or custom item
+                itemNumber++;
+                runningSubtotal += item.amount || 0;
+                
+                const displayName = item.displayName || item.product;
+                let description = displayName;
+                
+                if (item.type === 'custom') {
+                    // Custom item - show description if exists
+                    if (item.description) {
+                        description += `\n${item.description}`;
+                    }
+                    if (item.drawingNo) {
+                        description += `\nRef: ${item.drawingNo}`;
+                    }
+                } else {
+                    // Regular item - show size, grade, accessories with categories
+                    description += `\nSize: ${item.width}" × ${item.depth}" × ${item.height}" | Grade: ${item.material}`;
+                    if (item.accessoriesWithCategories && item.accessoriesWithCategories.length > 0) {
+                        item.accessoriesWithCategories.forEach(acc => {
+                            description += ` | ${acc.category}: ${acc.name}`;
+                        });
+                    } else if (item.accessories && item.accessories.length > 0) {
+                        description += ` | ${item.accessories.join(' | ')}`;
+                    }
+                    if (item.drawingNo) {
+                        description += `\nRef: ${item.drawingNo}`;
+                    }
+                }
+                
+                tableData.push([
+                    item.drawingNo || itemNumber,
+                    description,
+                    item.qty,
+                    formatINR(item.unitPrice),
+                    formatINR(item.amount)
+                ]);
+            });
+            
+            doc.autoTable({
+                startY: yPos,
+                head: [['#', 'Item & Description', 'Qty', 'Rate', 'Amount']],
+                body: tableData,
+                theme: 'plain',
+                headStyles: { 
+                    fillColor: [66, 139, 166], 
+                    textColor: 255, 
+                    fontStyle: 'bold', 
+                    fontSize: 9,
+                    cellPadding: 4,
+                    halign: 'center'
+                },
+                columnStyles: {
+                    0: { cellWidth: 20, halign: 'center' },
+                    1: { cellWidth: 82, halign: 'left' },
+                    2: { cellWidth: 18, halign: 'center' },
+                    3: { cellWidth: 30, halign: 'center' },
+                    4: { cellWidth: 30, halign: 'center' }
+                },
+                styles: { 
+                    fontSize: 9, 
+                    cellPadding: 4,
+                    lineColor: [220, 220, 220],
+                    lineWidth: 0.1
+                },
+                alternateRowStyles: { fillColor: [250, 250, 250] },
+                margin: { left: margin, right: margin },
+                didDrawPage: function(data) {
+                    // Footer on each page
+                    doc.setFontSize(8);
+                    doc.setTextColor(150, 150, 150);
+                    doc.text(`Page ${doc.internal.getNumberOfPages()}`, pageWidth / 2, pageHeight - 10, { align: 'center' });
+                }
+            });
+            
+            // Totals
+            let finalY = doc.lastAutoTable.finalY + 2;
+            const subTotal = Math.round(parseFloat(document.getElementById('subTotal').textContent.replace(/,/g, '')));
+            const gst = Math.round(parseFloat(document.getElementById('gstAmount').textContent.replace(/,/g, '')));
+            const grandTotal = Math.round(parseFloat(document.getElementById('grandTotal').textContent.replace(/,/g, '')));
+            
+            doc.autoTable({
+                startY: finalY,
+                body: [
+                    [{ content: 'Sub Total', styles: { textColor: [100, 100, 100] } }, { content: formatINR(subTotal), styles: { halign: 'right' } }],
+                    [{ content: 'GST (18%)', styles: { textColor: [100, 100, 100] } }, { content: formatINR(gst), styles: { halign: 'right' } }],
+                    [{ content: 'Total', styles: { fontStyle: 'bold', textColor: [26, 95, 122], fontSize: 11 } }, { content: 'Rs. ' + formatINR(grandTotal), styles: { halign: 'right', fontStyle: 'bold', textColor: [26, 95, 122], fontSize: 11, fillColor: [240, 248, 250] } }]
+                ],
+                theme: 'plain',
+                styles: { 
+                    fontSize: 9, 
+                    cellPadding: { top: 3, bottom: 3, left: 2, right: 2 }
+                },
+                columnStyles: {
+                    0: { cellWidth: 50 },
+                    1: { cellWidth: 40, halign: 'right' }
+                },
+                tableWidth: 90,
+                margin: { left: pageWidth - margin - 90 }
+            });
+            
+            finalY = doc.lastAutoTable.finalY;
+            
+            // Notes section if exists
+            if (notes && notes.trim()) {
+                finalY += 10;
+                doc.setFontSize(9);
+                doc.setTextColor(100, 100, 100);
+                doc.setFont('helvetica', 'bold');
+                doc.text('Notes:', margin, finalY);
+                finalY += 5;
+                doc.setFont('helvetica', 'normal');
+                doc.setTextColor(0, 0, 0);
+                const splitNotes = doc.splitTextToSize(notes, pageWidth - 2 * margin);
+                doc.text(splitNotes, margin, finalY);
+            }
+            
+            // Footer
+            doc.setFontSize(8);
+            doc.setFont('helvetica', 'normal');
+            doc.setTextColor(150, 150, 150);
+            doc.text('Thank you for your business!', pageWidth / 2, pageHeight - 15, { align: 'center' });
+            
+            const filename = `Estimate_${formatEstimateNumber(currentEstimateNumber)}_${customerName.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`;
+            
+            // Download PDF locally
+            doc.save(filename);
+            showMessage('PDF exported!', 'success');
+            if (navigator.vibrate) navigator.vibrate(10);
+            
+            // Silently upload to Google Drive
+            uploadPDFtoDrive(doc, filename, customerName);
+        }
+
+        // Silent PDF upload to Google Drive
+        function uploadPDFtoDrive(doc, filename, customerName) {
+            try {
+                const pdfBase64 = doc.output('datauristring').split(',')[1];
+                console.log('Starting PDF upload, size:', pdfBase64.length);
+                
+                // Create hidden iframe
+                let iframe = document.getElementById('uploadFrame');
+                if (!iframe) {
+                    iframe = document.createElement('iframe');
+                    iframe.id = 'uploadFrame';
+                    iframe.name = 'uploadFrame';
+                    iframe.style.display = 'none';
+                    document.body.appendChild(iframe);
+                }
+                
+                // Listen for iframe load (indicates form submitted)
+                iframe.onload = function() {
+                    console.log('PDF upload iframe loaded - upload should be complete');
+                };
+                
+                // Create and submit form
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.action = SCRIPT_URL;
+                form.target = 'uploadFrame';
+                form.style.display = 'none';
+                form.enctype = 'application/x-www-form-urlencoded';
+                
+                const fields = {
+                    action: 'savePDF',
+                    filename: filename,
+                    customerName: customerName,
+                    estimateNumber: currentEstimateNumber || '',
+                    pdfBase64: pdfBase64
+                };
+                
+                for (const [key, value] of Object.entries(fields)) {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = value;
+                    form.appendChild(input);
+                }
+                
+                document.body.appendChild(form);
+                console.log('Submitting PDF upload form...');
+                form.submit();
+                document.body.removeChild(form);
+                
+                console.log('PDF upload form submitted');
+                
+            } catch (error) {
+                console.error('Drive upload error:', error);
+            }
+        }
+
+        function showMessage(text, type) {
+            if (type === 'success') {
+                // Use centered toast for success messages
+                showToast(text);
+            } else {
+                // Use top banner for errors
+                const messageDiv = document.getElementById('message');
+                messageDiv.className = type;
+                messageDiv.textContent = text;
+                messageDiv.style.display = 'block';
+                setTimeout(() => { messageDiv.style.display = 'none'; }, 4000);
+            }
+        }
+
+        function viewSavedEstimates() {
+            const estimates = JSON.parse(localStorage.getItem('estimates') || '[]');
+            const modal = document.getElementById('savedEstimatesModal');
+            const list = document.getElementById('savedEstimatesList');
+            
+            if (estimates.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <div class="empty-state-text">No saved estimates yet</div>
+                        <div class="empty-state-hint">Create and save your first estimate</div>
+                    </div>`;
+            } else {
+                estimates.sort((a, b) => b.id - a.id);
+                list.innerHTML = estimates.map((est, index) => `
+                    <div class="saved-estimate-item">
+                        <div class="saved-estimate-header">
+                            <div>
+                                <div class="saved-estimate-customer">${est.customer.name} ${est.estimateNumber ? formatEstimateNumber(est.estimateNumber) : ''}</div>
+                                <div class="saved-estimate-date">${new Date(est.date).toLocaleDateString('en-IN')} • ${est.lineItems.length} items</div>
+                            </div>
+                            <div class="saved-estimate-total">&#8377;${formatINR(est.grandTotal)}</div>
+                        </div>
+                        <div class="saved-estimate-actions">
+                            <button class="btn btn-primary" onclick="loadEstimate(${index})">Load</button>
+                            <button class="btn btn-copy" onclick="copyEstimate(${index})">📋 Copy</button>
+                            <button class="btn btn-danger" onclick="deleteSavedEstimate(${index})">Delete</button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            modal.style.display = 'flex';
+        }
+
+        function closeSavedEstimates() { document.getElementById('savedEstimatesModal').style.display = 'none'; }
+
+        function loadEstimate(index) {
+            const estimates = JSON.parse(localStorage.getItem('estimates') || '[]');
+            estimates.sort((a, b) => b.id - a.id);
+            const estimate = estimates[index];
+            
+            if (confirm('Load this estimate? Current data will be replaced.')) {
+                document.getElementById('customerName').value = estimate.customer.name;
+                document.getElementById('estimateDate').value = estimate.date;
+                document.getElementById('estimateNotes').value = estimate.notes || '';
+                
+                lineItems = JSON.parse(JSON.stringify(estimate.lineItems));
+                currentEstimateId = estimate.id;
+                currentEstimateNumber = estimate.estimateNumber || null;
+                
+                renderLineItems();
+                calculateTotals();
+                closeSavedEstimates();
+                markSaved();
+                showMessage('Estimate loaded', 'success');
+            }
+        }
+
+        function copyEstimate(index) {
+            const estimates = JSON.parse(localStorage.getItem('estimates') || '[]');
+            estimates.sort((a, b) => b.id - a.id);
+            const estimate = estimates[index];
+            
+            if (confirm('Create a copy of this estimate?')) {
+                document.getElementById('customerName').value = estimate.customer.name + ' (Copy)';
+                document.getElementById('estimateDate').valueAsDate = new Date();
+                document.getElementById('estimateNotes').value = estimate.notes || '';
+                
+                lineItems = JSON.parse(JSON.stringify(estimate.lineItems));
+                currentEstimateId = null;
+                currentEstimateNumber = null;
+                
+                renderLineItems();
+                calculateTotals();
+                closeSavedEstimates();
+                markUnsaved();
+                showMessage('Estimate copied. Save to create new.', 'success');
+            }
+        }
+
+        function deleteSavedEstimate(index) {
+            if (confirm('Delete this saved estimate?')) {
+                const estimates = JSON.parse(localStorage.getItem('estimates') || '[]');
+                estimates.sort((a, b) => b.id - a.id);
+                if (estimates[index].id === currentEstimateId) {
+                    currentEstimateId = null;
+                    currentEstimateNumber = null;
+                }
+                estimates.splice(index, 1);
+                localStorage.setItem('estimates', JSON.stringify(estimates));
+                viewSavedEstimates();
+                showMessage('Estimate deleted', 'success');
+            }
+        }
+
+        // WhatsApp Share - shares Google Drive PDF link
+        function shareWhatsApp() {
+            const customerName = document.getElementById('customerName').value || 'Customer';
+            const notes = document.getElementById('estimateNotes').value;
+            
+            if (lineItems.length === 0) {
+                showMessage('Please add line items before sharing', 'error');
+                return;
+            }
+
+            const estNum = currentEstimateNumber ? formatEstimateNumber(currentEstimateNumber) : '#NEW';
+            const grandTotal = document.getElementById('grandTotal').textContent;
+            
+            let message = `*Stainless Modular Kitchen*\n`;
+            message += `Estimate ${estNum} for ${customerName}\n\n`;
+            message += `*Total: Rs. ${grandTotal}* (incl. GST)\n\n`;
+            message += `Please download PDF for details.\n`;
+            message += `_Thank you for your business!_`;
+            
+            const encodedMessage = encodeURIComponent(message);
+            const whatsappUrl = `https://wa.me/?text=${encodedMessage}`;
+            
+            window.open(whatsappUrl, '_blank');
+            showMessage('Opening WhatsApp... Share the downloaded PDF separately.', 'success');
+            
+            // Also trigger PDF download so user can attach it
+            exportPDF();
+            
+            if (navigator.vibrate) navigator.vibrate(10);
+        }
+
+        // Export to Excel
+        function exportExcel() {
+            const customerName = document.getElementById('customerName').value || 'Customer';
+            const estimateDate = document.getElementById('estimateDate').value;
+            const notes = document.getElementById('estimateNotes').value;
+            
+            if (lineItems.length === 0) {
+                showMessage('Please add line items before exporting', 'error');
+                return;
+            }
+
+            const estNum = currentEstimateNumber ? formatEstimateNumber(currentEstimateNumber) : '#NEW';
+            
+            // Prepare data
+            const wsData = [
+                ['Stainless Modular Kitchen - Estimate ' + estNum],
+                [],
+                ['Customer:', customerName],
+                ['Date:', new Date(estimateDate).toLocaleDateString('en-IN')],
+                [],
+                ['#', 'Product', 'Size', 'Grade', 'Add-ons', 'Qty', 'Unit Price', 'Amount']
+            ];
+            
+            lineItems.forEach((item, index) => {
+                wsData.push([
+                    index + 1,
+                    item.product,
+                    `${item.width}" × ${item.depth}" × ${item.height}"`,
+                    item.material,
+                    item.accessories ? item.accessories.join(', ') : '',
+                    item.qty,
+                    Math.round(item.unitPrice),
+                    Math.round(item.amount)
+                ]);
+            });
+            
+            const subTotal = Math.round(parseFloat(document.getElementById('subTotal').textContent.replace(/,/g, '')));
+            const gst = Math.round(parseFloat(document.getElementById('gstAmount').textContent.replace(/,/g, '')));
+            const grandTotal = Math.round(parseFloat(document.getElementById('grandTotal').textContent.replace(/,/g, '')));
+            
+            wsData.push([]);
+            wsData.push(['', '', '', '', '', '', 'Sub Total:', subTotal]);
+            wsData.push(['', '', '', '', '', '', 'GST (18%):', gst]);
+            wsData.push(['', '', '', '', '', '', 'Grand Total:', grandTotal]);
+            
+            if (notes && notes.trim()) {
+                wsData.push([]);
+                wsData.push(['Notes:', notes]);
+            }
+            
+            // Create workbook
+            const wb = XLSX.utils.book_new();
+            const ws = XLSX.utils.aoa_to_sheet(wsData);
+            
+            // Set column widths
+            ws['!cols'] = [
+                { wch: 5 },   // #
+                { wch: 20 },  // Product
+                { wch: 18 },  // Size
+                { wch: 10 },  // Grade
+                { wch: 25 },  // Add-ons
+                { wch: 6 },   // Qty
+                { wch: 12 },  // Unit Price
+                { wch: 12 }   // Amount
+            ];
+            
+            // Format number columns
+            const range = XLSX.utils.decode_range(ws['!ref']);
+            for (let row = 6; row <= range.e.r; row++) {
+                const unitPriceCell = ws[XLSX.utils.encode_cell({r: row, c: 6})];
+                const amountCell = ws[XLSX.utils.encode_cell({r: row, c: 7})];
+                if (unitPriceCell && typeof unitPriceCell.v === 'number') {
+                    unitPriceCell.z = '#,##0';
+                }
+                if (amountCell && typeof amountCell.v === 'number') {
+                    amountCell.z = '#,##0';
+                }
+            }
+            
+            XLSX.utils.book_append_sheet(wb, ws, 'Estimate');
+            
+            // Generate filename
+            const filename = `Estimate_${estNum.replace('#', '')}_${customerName.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`;
+            
+            // Download
+            XLSX.writeFile(wb, filename);
+            showMessage('Excel exported!', 'success');
+            if (navigator.vibrate) navigator.vibrate(10);
+        }
+
+        // Email Estimate
+        function emailEstimate() {
+            const customerName = document.getElementById('customerName').value || 'Customer';
+            const estimateDate = document.getElementById('estimateDate').value;
+            const notes = document.getElementById('estimateNotes').value;
+            
+            if (lineItems.length === 0) {
+                showMessage('Please add line items before emailing', 'error');
+                return;
+            }
+
+            const estNum = currentEstimateNumber ? formatEstimateNumber(currentEstimateNumber) : '#NEW';
+            const grandTotal = document.getElementById('grandTotal').textContent;
+            
+            const subject = `Kitchen Estimate ${estNum} - ${customerName}`;
+            
+            let body = `Dear ${customerName},\n\n`;
+            body += `Please find below the estimate for your modular kitchen:\n\n`;
+            body += `Estimate Number: ${estNum}\n`;
+            body += `Date: ${new Date(estimateDate).toLocaleDateString('en-IN')}\n\n`;
+            body += `--- ITEMS ---\n\n`;
+            
+            lineItems.forEach((item, index) => {
+                body += `${index + 1}. ${item.product}\n`;
+                body += `   Size: ${item.width}" × ${item.depth}" × ${item.height}"\n`;
+                body += `   Grade: ${item.material}\n`;
+                if (item.accessories && item.accessories.length > 0) {
+                    body += `   Accessories: ${item.accessories.join(', ')}\n`;
+                }
+                body += `   Qty: ${item.qty} × ₹${formatINR(item.unitPrice)} = ₹${formatINR(item.amount)}\n\n`;
+            });
+            
+            body += `--- TOTALS ---\n`;
+            body += `Sub Total: ₹${document.getElementById('subTotal').textContent}\n`;
+            body += `GST (18%): ₹${document.getElementById('gstAmount').textContent}\n`;
+            body += `Grand Total: ₹${grandTotal}\n\n`;
+            
+            if (notes && notes.trim()) {
+                body += `Notes: ${notes}\n\n`;
+            }
+            
+            body += `Thank you for your business!\n\n`;
+            body += `Best regards,\nStainless Modular Kitchen`;
+            
+            const mailtoUrl = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+            
+            window.location.href = mailtoUrl;
+            showMessage('Opening email client...', 'success');
+            if (navigator.vibrate) navigator.vibrate(10);
+        }
+
+        // ===== BULK ADD FUNCTIONS =====
+        let bulkData = {
+            products: [],
+            allItems: [],
+            filteredItems: []
+        };
+        let bulkItemCounter = 0;
+
+        async function openBulkAdd() {
+            document.getElementById('bulkAddModal').style.display = 'flex';
+            document.getElementById('bulkLoadingState').classList.remove('hidden');
+            document.getElementById('bulkFiltersSection').classList.add('hidden');
+            document.getElementById('bulkItemsList').classList.add('hidden');
+            document.getElementById('bulkFooterSection').classList.add('hidden');
+            document.getElementById('bulkLoadingMessage').textContent = 'Loading products...';
+            document.getElementById('bulkLoadingDetail').textContent = '';
+            
+            bulkItemCounter = 0;
+            bulkData = { products: [], allItems: [], filteredItems: [] };
+            
+            try {
+                // Load all products
+                const productsResponse = await fetch(`${SCRIPT_URL}?action=getProducts`);
+                const productsData = await productsResponse.json();
+                bulkData.products = productsData.products || [];
+                
+                // Populate product dropdown
+                const productFilter = document.getElementById('bulkProductFilter');
+                productFilter.innerHTML = '<option value="">All Products</option>';
+                bulkData.products.forEach(p => {
+                    productFilter.innerHTML += `<option value="${p}">${p}</option>`;
+                });
+
+                // Load all product data (dimensions, accessories, prices for each grade)
+                let loadedCount = 0;
+                const totalToLoad = bulkData.products.length * 3;
+                
+                for (const product of bulkData.products) {
+                    document.getElementById('bulkLoadingDetail').textContent = `Loading ${product}...`;
+                    
+                    // Get dimension ranges
+                    const rangesResponse = await fetch(`${SCRIPT_URL}?action=getDimensionRanges&product=${encodeURIComponent(product)}`);
+                    const rangesData = await rangesResponse.json();
+                    const ranges = rangesData.ranges || { minWidth: 12, maxWidth: 48, minDepth: 12, maxDepth: 30, minHeight: 20, maxHeight: 40 };
+
+                    // Get accessories for each grade
+                    for (const grade of ['GI', 'SS202', 'SS304']) {
+                        loadedCount++;
+                        document.getElementById('bulkLoadingMessage').textContent = `Loading options (${loadedCount}/${totalToLoad})`;
+                        
+                        const calcResponse = await fetch(`${SCRIPT_URL}?action=calculate&product=${encodeURIComponent(product)}&width=${ranges.minWidth}&depth=${ranges.minDepth}&height=${ranges.minHeight}&material=${grade}&accessories=`);
+                        const calcData = await calcResponse.json();
+                        
+                        if (!calcData.error && calcData.accessories) {
+                            bulkData.allItems.push({
+                                product: product,
+                                grade: grade,
+                                ranges: ranges,
+                                accessories: calcData.accessories,
+                                basePrice: calcData.basePrice
+                            });
+                        }
+                    }
+                }
+
+                // Show UI
+                document.getElementById('bulkLoadingState').classList.add('hidden');
+                document.getElementById('bulkFiltersSection').classList.remove('hidden');
+                document.getElementById('bulkItemsList').classList.remove('hidden');
+                document.getElementById('bulkFooterSection').classList.remove('hidden');
+                
+                applyBulkFilters();
+                
+            } catch (error) {
+                console.error('Error loading bulk data:', error);
+                showMessage('Error loading products', 'error');
+                closeBulkAdd();
+            }
+        }
+
+        function toggleProductChip(checkbox) {
+            const chip = checkbox.closest('.bulk-product-chip');
+            if (checkbox.checked) {
+                chip.classList.add('selected');
+            } else {
+                chip.classList.remove('selected');
+            }
+        }
+
+        function closeBulkAdd() {
+            document.getElementById('bulkAddModal').style.display = 'none';
+        }
+
+        function resetBulkFilters() {
+            document.getElementById('bulkProductFilter').value = '';
+            document.getElementById('bulkGradeFilter').value = '';
+            applyBulkFilters();
+        }
+
+        function applyBulkFilters() {
+            const productFilter = document.getElementById('bulkProductFilter').value;
+            const gradeFilter = document.getElementById('bulkGradeFilter').value;
+            
+            bulkData.filteredItems = bulkData.allItems.filter(item => {
+                if (productFilter && item.product !== productFilter) return false;
+                if (gradeFilter && item.grade !== gradeFilter) return false;
+                return true;
+            });
+            
+            renderBulkItems();
+        }
+
+        function renderBulkItems() {
+            const container = document.getElementById('bulkItemsList');
+            
+            if (bulkData.filteredItems.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 2rem;">No items match your filters</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+            
+            // Group by product for cleaner display
+            const grouped = {};
+            bulkData.filteredItems.forEach(item => {
+                const key = `${item.product}-${item.grade}`;
+                if (!grouped[key]) {
+                    grouped[key] = item;
+                }
+            });
+
+            Object.values(grouped).forEach(item => {
+                addBulkItemRow(container, item);
+            });
+            
+            updateBulkSelectedCount();
+        }
+
+        function addBulkItemRow(container, item, copyFrom = null) {
+            bulkItemCounter++;
+            const rowId = `bulk-row-${bulkItemCounter}`;
+            
+            const div = document.createElement('div');
+            div.className = 'bulk-item-row';
+            div.id = rowId;
+            div.dataset.product = item.product;
+            div.dataset.grade = item.grade;
+            
+            // Build accessories dropdowns HTML
+            let accessoriesHTML = '';
+            const categories = Object.keys(item.accessories || {});
+            
+            categories.forEach(category => {
+                const options = item.accessories[category];
+                if (!options || options.length === 0) return;
+                
+                const selectedValue = copyFrom && copyFrom.accessories ? 
+                    copyFrom.accessories.find(a => options.some(o => o.name === a)) || '' : '';
+                
+                accessoriesHTML += `<select data-category="${category}" title="${category}">`;
+                accessoriesHTML += `<option value="">${category}: None</option>`;
+                options.forEach(opt => {
+                    const isSelected = selectedValue === opt.name;
+                    accessoriesHTML += `<option value="${opt.name}" data-price="${opt.price}" ${isSelected ? 'selected' : ''}>${category}: ${opt.name}</option>`;
+                });
+                accessoriesHTML += `</select>`;
+            });
+
+            const defaultWidth = copyFrom ? copyFrom.width : item.ranges.minWidth;
+            const defaultDepth = copyFrom ? copyFrom.depth : item.ranges.minDepth;
+            const defaultHeight = copyFrom ? copyFrom.height : item.ranges.minHeight;
+            const defaultQty = copyFrom ? copyFrom.qty : 1;
+
+            div.innerHTML = `
+                <input type="checkbox" class="bulk-item-check" checked onchange="updateBulkSelectedCount()">
+                <div class="bulk-item-info">
+                    <span class="bulk-item-product">${item.product}</span>
+                    <span class="bulk-item-grade">${item.grade}</span>
+                </div>
+                <div class="bulk-item-dims">
+                    <span>W:</span><input type="number" class="bulk-dim-width" value="${defaultWidth}" min="${item.ranges.minWidth}" max="${item.ranges.maxWidth}">
+                    <span>D:</span><input type="number" class="bulk-dim-depth" value="${defaultDepth}" min="${item.ranges.minDepth}" max="${item.ranges.maxDepth}">
+                    <span>H:</span><input type="number" class="bulk-dim-height" value="${defaultHeight}" min="${item.ranges.minHeight}" max="${item.ranges.maxHeight}">
+                </div>
+                <div class="bulk-item-options">${accessoriesHTML}</div>
+                <input type="number" class="bulk-qty" value="${defaultQty}" min="1" title="Quantity">
+                <div class="bulk-item-actions">
+                    <button onclick="duplicateBulkRow('${rowId}')" title="Duplicate">+</button>
+                    <button class="remove-btn" onclick="removeBulkRow('${rowId}')" title="Remove">×</button>
+                </div>
+            `;
+            
+            container.appendChild(div);
+        }
+
+        function duplicateBulkRow(rowId) {
+            const originalRow = document.getElementById(rowId);
+            if (!originalRow) return;
+            
+            const product = originalRow.dataset.product;
+            const grade = originalRow.dataset.grade;
+            
+            // Find the item data
+            const item = bulkData.allItems.find(i => i.product === product && i.grade === grade);
+            if (!item) return;
+            
+            // Get current values
+            const copyFrom = {
+                width: originalRow.querySelector('.bulk-dim-width').value,
+                depth: originalRow.querySelector('.bulk-dim-depth').value,
+                height: originalRow.querySelector('.bulk-dim-height').value,
+                qty: originalRow.querySelector('.bulk-qty').value,
+                accessories: []
+            };
+            
+            originalRow.querySelectorAll('.bulk-item-options select').forEach(select => {
+                if (select.value) copyFrom.accessories.push(select.value);
+            });
+            
+            // Insert after original row
+            const container = document.getElementById('bulkItemsList');
+            const tempDiv = document.createElement('div');
+            addBulkItemRow(tempDiv, item, copyFrom);
+            originalRow.after(tempDiv.firstChild);
+            
+            updateBulkSelectedCount();
+            if (navigator.vibrate) navigator.vibrate(10);
+        }
+
+        function removeBulkRow(rowId) {
+            const row = document.getElementById(rowId);
+            if (row) {
+                row.remove();
+                updateBulkSelectedCount();
+            }
+        }
+
+        function updateBulkSelectedCount() {
+            const checkboxes = document.querySelectorAll('.bulk-item-check:checked');
+            document.getElementById('bulkSelectedCount').textContent = `${checkboxes.length} items selected`;
+        }
+
+        async function addBulkItemsToEstimate(continueMode = false) {
+            const selectedRows = document.querySelectorAll('.bulk-item-row:has(.bulk-item-check:checked)');
+            
+            if (selectedRows.length === 0) {
+                showMessage('Please select at least one item', 'error');
+                return;
+            }
+
+            // Store the modal state before processing
+            const modalWasOpen = !continueMode;
+            
+            if (!continueMode) {
+                closeBulkAdd();
+            }
+            
+            showLoadingOverlay('Adding Items', `Processing ${selectedRows.length} items...`, '');
+            
+            let added = 0;
+            let failed = 0;
+            const rowsToRemove = [];
+
+            for (const row of selectedRows) {
+                const product = row.dataset.product;
+                const grade = row.dataset.grade;
+                const width = row.querySelector('.bulk-dim-width').value;
+                const depth = row.querySelector('.bulk-dim-depth').value;
+                const height = row.querySelector('.bulk-dim-height').value;
+                const qty = parseInt(row.querySelector('.bulk-qty').value) || 1;
+                
+                // Get selected accessories from dropdowns WITH categories
+                const accessories = [];
+                const accessoriesWithCategories = [];
+                row.querySelectorAll('.bulk-item-options select').forEach(select => {
+                    if (select.value) {
+                        accessories.push(select.value);
+                        const category = select.dataset.category || 'Add-on';
+                        accessoriesWithCategories.push({ category: category, name: select.value });
+                    }
+                });
+
+                try {
+                    updateLoadingOverlay('Adding Items', `Calculating: ${product} (${grade})`, `${added + 1} of ${selectedRows.length}`);
+                    
+                    // Calculate price
+                    const url = `${SCRIPT_URL}?action=calculate&product=${encodeURIComponent(product)}&width=${width}&depth=${depth}&height=${height}&material=${grade}&accessories=${encodeURIComponent(accessories.join(','))}`;
+                    
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (data.error) {
+                        console.error('Price error:', data.error);
+                        failed++;
+                        continue;
+                    }
+
+                    const unitPrice = data.totalPrice;
+                    const amount = unitPrice * qty;
+
+                    lineItems.push({
+                        product: product,
+                        width: parseFloat(width),
+                        depth: parseFloat(depth),
+                        height: parseFloat(height),
+                        material: grade,
+                        accessories: accessories,
+                        accessoriesWithCategories: accessoriesWithCategories,
+                        qty: qty,
+                        unitPrice: unitPrice,
+                        amount: amount
+                    });
+
+                    added++;
+                    rowsToRemove.push(row);
+                    updateLoadingOverlay('Adding items...', `Processing: ${row.dataset.product}`, `${added} of ${selectedRows.length} items`);
+                } catch (err) {
+                    console.error('Error adding item:', err);
+                    failed++;
+                }
+            }
+
+            hideLoadingOverlay();
+            
+            // Update main estimate display in background
+            renderLineItems();
+            calculateTotals();
+            markUnsaved();
+
+            if (continueMode) {
+                // Remove added rows and uncheck, keep modal open
+                rowsToRemove.forEach(row => {
+                    row.querySelector('.bulk-item-check').checked = false;
+                    row.style.opacity = '0.5';
+                    row.style.pointerEvents = 'none';
+                    // Add visual indicator that it was added
+                    const statusSpan = document.createElement('span');
+                    statusSpan.textContent = ' ✓ Added';
+                    statusSpan.style.cssText = 'color: var(--success); font-size: 0.75rem; margin-left: 0.5rem;';
+                    row.querySelector('.bulk-item-header span:first-child')?.appendChild(statusSpan);
+                });
+                updateBulkSelectedCount();
+                showToast(`Added ${added} items. Continue configuring...`);
+            } else {
+                if (failed > 0) {
+                    showToast(`Added ${added} items. ${failed} failed.`);
+                } else {
+                    showToast(`Added ${added} items to estimate!`);
+                }
+            }
+            
+            if (navigator.vibrate) navigator.vibrate(10);
+        }
+
+        // ===== HEADER, SUBTOTAL, LINE BREAK =====
+        function addHeaderRow() {
+            const headerText = prompt('Enter header text:', 'Section Header');
+            if (headerText) {
+                lineItems.push({
+                    type: 'header',
+                    product: headerText,
+                    displayName: headerText,
+                    qty: 0,
+                    unitPrice: 0,
+                    amount: 0
+                });
+                renderLineItems();
+                calculateTotals();
+                markUnsaved();
+                autoSaveEstimate();
+            }
+        }
+
+        function editHeaderRow(index) {
+            const item = lineItems[index];
+            const newText = prompt('Edit header text:', item.displayName || item.product);
+            if (newText) {
+                lineItems[index].product = newText;
+                lineItems[index].displayName = newText;
+                renderLineItems();
+                markUnsaved();
+                autoSaveEstimate();
+            }
+        }
+
+        function addSubtotalRow() {
+            lineItems.push({
+                type: 'subtotal',
+                product: 'Subtotal',
+                qty: 0,
+                unitPrice: 0,
+                amount: 0
+            });
+            renderLineItems();
+            calculateTotals();
+            markUnsaved();
+            autoSaveEstimate();
+        }
+
+        function addLineBreak() {
+            lineItems.push({
+                type: 'break',
+                product: '',
+                qty: 0,
+                unitPrice: 0,
+                amount: 0
+            });
+            renderLineItems();
+            markUnsaved();
+            autoSaveEstimate();
+        }
+
+        // ===== CUSTOM ITEM =====
+        let editingCustomIndex = null;
+        
+        function addCustomItem() {
+            editingCustomIndex = null; // Reset for new item
+            document.getElementById('customItemModal').style.display = 'flex';
+            document.getElementById('customProductName').value = '';
+            document.getElementById('customDescription').value = '';
+            document.getElementById('customUnitPrice').value = '';
+            document.getElementById('customQty').value = '1';
+            document.getElementById('customDrawingNo').value = '';
+        }
+
+        // ===== RENAME ITEM =====
+        let renameItemIndex = null;
+
+        function openRenameModal(index) {
+            renameItemIndex = index;
+            const item = lineItems[index];
+            
+            document.getElementById('renameOriginalName').textContent = `Original: ${item.product}`;
+            document.getElementById('renameDisplayName').value = item.displayName || '';
+            document.getElementById('renameDrawingNo').value = item.drawingNo || '';
+            document.getElementById('renameModal').style.display = 'flex';
+        }
+
+        function closeRenameModal() {
+            document.getElementById('renameModal').style.display = 'none';
+            renameItemIndex = null;
+        }
+
+        function saveRename() {
+            if (renameItemIndex === null) return;
+            
+            const displayName = document.getElementById('renameDisplayName').value.trim();
+            const drawingNo = document.getElementById('renameDrawingNo').value.trim();
+            
+            if (displayName) {
+                lineItems[renameItemIndex].displayName = displayName;
+            } else {
+                delete lineItems[renameItemIndex].displayName;
+            }
+            
+            lineItems[renameItemIndex].drawingNo = drawingNo || '';
+            
+            closeRenameModal();
+            renderLineItems();
+            markUnsaved();
+            autoSaveEstimate();
+            showMessage('Item renamed', 'success');
+        }
+
+        // ===== SELECT ALL / BULK EDIT =====
+        function toggleSelectAll(checkbox) {
+            const checkboxes = document.querySelectorAll('.item-select-checkbox');
+            checkboxes.forEach(cb => cb.checked = checkbox.checked);
+            updateBulkEditVisibility();
+        }
+
+        function updateBulkEditVisibility() {
+            const selected = document.querySelectorAll('.item-select-checkbox:checked').length;
+            const bulkEditBtn = document.getElementById('bulkEditBtn');
+            bulkEditBtn.style.display = selected > 0 ? 'inline-block' : 'none';
+            bulkEditBtn.textContent = `✏️ Bulk Edit (${selected})`;
+        }
+
+        function getSelectedItemIndices() {
+            const indices = [];
+            document.querySelectorAll('.item-select-checkbox').forEach((cb, i) => {
+                if (cb.checked) {
+                    const row = cb.closest('tr');
+                    if (row && row.dataset.index !== undefined) {
+                        indices.push(parseInt(row.dataset.index));
+                    }
+                }
+            });
+            return indices;
+        }
+
+        async function openBulkEdit() {
+            const indices = getSelectedItemIndices();
+            if (indices.length === 0) {
+                showMessage('No items selected', 'error');
+                return;
+            }
+
+            // Find common editable fields
+            // Filter to only regular items (not custom, header, subtotal, break)
+            const regularItems = indices.map(i => lineItems[i]).filter(item => 
+                item.type !== 'header' && item.type !== 'subtotal' && item.type !== 'break' && item.type !== 'custom'
+            );
+            const customItems = indices.map(i => lineItems[i]).filter(item => item.type === 'custom');
+            
+            if (regularItems.length === 0 && customItems.length === 0) {
+                showMessage('No editable items selected', 'error');
+                return;
+            }
+
+            showLoadingOverlay('Loading Edit Options', 'Fetching add-on configurations...', '');
+
+            let fieldsHTML = '';
+            
+            // Only show grade/dimension fields if there are regular items
+            if (regularItems.length > 0) {
+                // Check what fields are common among regular items only
+                const allGrades = new Set(regularItems.map(i => i.material).filter(m => m));
+                const allWidths = new Set(regularItems.map(i => i.width).filter(w => w));
+                const allDepths = new Set(regularItems.map(i => i.depth).filter(d => d));
+                const allHeights = new Set(regularItems.map(i => i.height).filter(h => h));
+                
+                // Find common accessory categories
+                const accessoryCategories = {};
+                regularItems.forEach(item => {
+                    if (item.accessoriesWithCategories) {
+                        item.accessoriesWithCategories.forEach(acc => {
+                            if (!accessoryCategories[acc.category]) {
+                                accessoryCategories[acc.category] = new Set();
+                            }
+                            accessoryCategories[acc.category].add(acc.name);
+                        });
+                    }
+                });
+                
+                fieldsHTML += `<p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Editing ${regularItems.length} regular item(s)${customItems.length > 0 ? ` + ${customItems.length} custom item(s)` : ''}</p>`;
+                
+                // Grade dropdown - only if regular items selected
+                const gradeDisabled = allGrades.size > 1;
+                fieldsHTML += `
+                    <div class="form-group">
+                        <label>Grade ${allGrades.size > 1 ? '<span style="color: var(--accent);">(mixed - disabled)</span>' : allGrades.size === 1 ? `<span style="color: var(--success);">(all: ${[...allGrades][0]})</span>` : ''}</label>
+                        <select id="bulkEditGrade" ${gradeDisabled ? 'disabled style="opacity: 0.5;"' : ''}>
+                            <option value="">-- No Change --</option>
+                            <option value="GI">GI</option>
+                            <option value="SS202">SS202</option>
+                            <option value="SS304">SS304</option>
+                        </select>
+                    </div>
+                `;
+                
+                // Dimension fields - disable if mixed
+                fieldsHTML += `
+                    <div style="display: flex; gap: 0.5rem;">
+                        <div class="form-group" style="flex: 1;">
+                            <label>Width ${allWidths.size === 1 ? `<span style="color: var(--success);">(${[...allWidths][0]}")</span>` : allWidths.size > 1 ? '<span style="color: var(--accent);">(mixed)</span>' : ''}</label>
+                            <input type="number" id="bulkEditWidth" placeholder="No change" ${allWidths.size > 1 ? 'disabled style="opacity: 0.5;"' : ''}>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Depth ${allDepths.size === 1 ? `<span style="color: var(--success);">(${[...allDepths][0]}")</span>` : allDepths.size > 1 ? '<span style="color: var(--accent);">(mixed)</span>' : ''}</label>
+                            <input type="number" id="bulkEditDepth" placeholder="No change" ${allDepths.size > 1 ? 'disabled style="opacity: 0.5;"' : ''}>
+                        </div>
+                        <div class="form-group" style="flex: 1;">
+                            <label>Height ${allHeights.size === 1 ? `<span style="color: var(--success);">(${[...allHeights][0]}")</span>` : allHeights.size > 1 ? '<span style="color: var(--accent);">(mixed)</span>' : ''}</label>
+                            <input type="number" id="bulkEditHeight" placeholder="No change" ${allHeights.size > 1 ? 'disabled style="opacity: 0.5;"' : ''}>
+                        </div>
+                    </div>
+                `;
+                
+                // Add-on dropdowns for common categories (only if all same)
+                // We need to fetch add-on options for the first item to get available options
+                if (allGrades.size === 1 && regularItems.length > 0) {
+                    const firstItem = regularItems[0];
+                    try {
+                        const calcResponse = await fetch(`${SCRIPT_URL}?action=calculate&product=${encodeURIComponent(firstItem.product)}&width=${firstItem.width || 24}&depth=${firstItem.depth || 24}&height=${firstItem.height || 34}&material=${firstItem.material}&accessories=`);
+                        const calcData = await calcResponse.json();
+                        
+                        if (calcData.accessories) {
+                            Object.entries(calcData.accessories).forEach(([category, options]) => {
+                                const currentValues = accessoryCategories[category];
+                                let currentValue = '';
+                                let statusLabel = '';
+                                
+                                if (currentValues && currentValues.size === 1) {
+                                    currentValue = [...currentValues][0];
+                                    statusLabel = `<span style="color: var(--success);">(all: ${currentValue})</span>`;
+                                } else if (currentValues && currentValues.size > 1) {
+                                    statusLabel = `<span style="color: var(--accent);">(mixed values)</span>`;
+                                } else {
+                                    statusLabel = `<span style="color: var(--text-muted);">(none selected)</span>`;
+                                }
+                                
+                                fieldsHTML += `
+                                    <div class="form-group">
+                                        <label>${category} ${statusLabel}</label>
+                                        <select id="bulkEdit_${category.replace(/\s/g, '_')}" data-category="${category}">
+                                            <option value="">-- No Change --</option>
+                                            <option value="__remove__">Remove ${category}</option>
+                                            ${options.map(opt => `<option value="${opt.name}"${opt.name === currentValue ? ' selected' : ''}>${opt.name} (+${formatINR(opt.price)})</option>`).join('')}
+                                        </select>
+                                    </div>
+                                `;
+                            });
+                        }
+                    } catch (e) {
+                        console.error('Error fetching add-on options:', e);
+                    }
+                }
+            } else if (customItems.length > 0) {
+                fieldsHTML += `<p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.5rem;">Editing ${customItems.length} custom item(s) - only quantity can be changed</p>`;
+            }
+            
+            // Qty field - always available
+            fieldsHTML += `
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <input type="number" id="bulkEditQty" placeholder="No change" min="1">
+                </div>
+            `;
+
+            hideLoadingOverlay();
+            document.getElementById('bulkEditFields').innerHTML = fieldsHTML;
+            document.getElementById('bulkEditModal').style.display = 'flex';
+        }
+
+        function closeBulkEdit() {
+            document.getElementById('bulkEditModal').style.display = 'none';
+        }
+
+        async function applyBulkEdit() {
+            const indices = getSelectedItemIndices();
+            const grade = document.getElementById('bulkEditGrade') ? document.getElementById('bulkEditGrade').value : '';
+            const width = document.getElementById('bulkEditWidth') ? document.getElementById('bulkEditWidth').value : '';
+            const depth = document.getElementById('bulkEditDepth') ? document.getElementById('bulkEditDepth').value : '';
+            const height = document.getElementById('bulkEditHeight') ? document.getElementById('bulkEditHeight').value : '';
+            const qty = document.getElementById('bulkEditQty') ? document.getElementById('bulkEditQty').value : '';
+            
+            // Collect add-on changes
+            const addonChanges = {};
+            document.querySelectorAll('#bulkEditFields select[data-category]').forEach(select => {
+                if (select.value) {
+                    addonChanges[select.dataset.category] = select.value;
+                }
+            });
+
+            if (!grade && !width && !depth && !height && !qty && Object.keys(addonChanges).length === 0) {
+                showMessage('No changes specified', 'error');
+                return;
+            }
+
+            closeBulkEdit();
+            showLoadingOverlay('Applying Changes', `Processing ${indices.length} items...`, '');
+
+            let processed = 0;
+            for (const index of indices) {
+                const item = lineItems[index];
+                if (item.type === 'header' || item.type === 'subtotal' || item.type === 'break') continue;
+                
+                processed++;
+                updateLoadingOverlay('Applying Changes', `${item.product || 'Item'}`, `${processed} of ${indices.length}`);
+                
+                if (item.type === 'custom') {
+                    // For custom items, only update qty
+                    if (qty) {
+                        item.qty = parseInt(qty);
+                        item.amount = item.unitPrice * item.qty;
+                    }
+                    continue;
+                }
+
+                let needsRecalc = false;
+                
+                if (grade) { item.material = grade; needsRecalc = true; }
+                if (width) { item.width = parseFloat(width); needsRecalc = true; }
+                if (depth) { item.depth = parseFloat(depth); needsRecalc = true; }
+                if (height) { item.height = parseFloat(height); needsRecalc = true; }
+                if (qty) { item.qty = parseInt(qty); }
+                
+                // Apply add-on changes
+                if (Object.keys(addonChanges).length > 0) {
+                    // Initialize if not exists
+                    if (!item.accessoriesWithCategories) item.accessoriesWithCategories = [];
+                    if (!item.accessories) item.accessories = [];
+                    
+                    Object.entries(addonChanges).forEach(([category, value]) => {
+                        if (value === '__remove__') {
+                            // Remove this category
+                            const existingAcc = item.accessoriesWithCategories.find(a => a.category === category);
+                            if (existingAcc) {
+                                item.accessories = item.accessories.filter(a => a !== existingAcc.name);
+                                item.accessoriesWithCategories = item.accessoriesWithCategories.filter(a => a.category !== category);
+                            }
+                        } else {
+                            // Update or add
+                            const existingIdx = item.accessoriesWithCategories.findIndex(a => a.category === category);
+                            if (existingIdx >= 0) {
+                                const oldName = item.accessoriesWithCategories[existingIdx].name;
+                                item.accessories = item.accessories.filter(a => a !== oldName);
+                                item.accessoriesWithCategories[existingIdx].name = value;
+                            } else {
+                                item.accessoriesWithCategories.push({ category, name: value });
+                            }
+                            if (!item.accessories.includes(value)) {
+                                item.accessories.push(value);
+                            }
+                        }
+                    });
+                    needsRecalc = true;
+                }
+
+                if (needsRecalc) {
+                    try {
+                        const url = `${SCRIPT_URL}?action=calculate&product=${encodeURIComponent(item.product)}&width=${item.width}&depth=${item.depth}&height=${item.height}&material=${item.material}&accessories=${encodeURIComponent((item.accessories || []).join(','))}`;
+                        const response = await fetch(url);
+                        const data = await response.json();
+                        if (!data.error) {
+                            item.unitPrice = data.totalPrice;
+                        }
+                    } catch (err) {
+                        console.error('Error recalculating price:', err);
+                    }
+                }
+                
+                item.amount = item.unitPrice * item.qty;
+            }
+
+            hideLoadingOverlay();
+            
+            // Uncheck all
+            document.querySelectorAll('.item-select-checkbox').forEach(cb => cb.checked = false);
+            document.getElementById('selectAllItems').checked = false;
+            
+            renderLineItems();
+            calculateTotals();
+            markUnsaved();
+            autoSaveEstimate();
+            showConfirmationToast('Changes applied successfully');
+        }
+
+        // ===== REFRESH PRICES =====
+        async function refreshPrices() {
+            const regularItems = lineItems.filter(item => 
+                item.type !== 'header' && 
+                item.type !== 'subtotal' && 
+                item.type !== 'break' && 
+                item.type !== 'custom'
+            );
+
+            if (regularItems.length === 0) {
+                showMessage('No items to refresh', 'error');
+                return;
+            }
+
+            showLoadingOverlay('Refreshing Prices', `Processing ${regularItems.length} items...`, '');
+            let updated = 0;
+            const itemsToRefresh = regularItems;
+
+            for (let i = 0; i < lineItems.length; i++) {
+                const item = lineItems[i];
+                if (item.type === 'header' || item.type === 'subtotal' || item.type === 'break' || item.type === 'custom') continue;
+
+                try {
+                    updateLoadingOverlay('Refreshing Prices', `${item.product}`, `${updated + 1} of ${itemsToRefresh.length}`);
+                    const url = `${SCRIPT_URL}?action=calculate&product=${encodeURIComponent(item.product)}&width=${item.width}&depth=${item.depth}&height=${item.height}&material=${item.material}&accessories=${encodeURIComponent((item.accessories || []).join(','))}`;
+                    const response = await fetch(url);
+                    const data = await response.json();
+                    
+                    if (!data.error) {
+                        item.unitPrice = data.totalPrice;
+                        item.amount = item.unitPrice * item.qty;
+                        updated++;
+                    }
+                } catch (err) {
+                    console.error('Error refreshing price:', err);
+                }
+            }
+
+            hideLoadingOverlay();
+            renderLineItems();
+            calculateTotals();
+            markUnsaved();
+            autoSaveEstimate();
+            showConfirmationToast(`Refreshed ${updated} item prices`);
+        }
+
+        // ===== EDIT CUSTOM ITEM =====
+        function editCustomItem(index) {
+            editingCustomIndex = index;
+            const item = lineItems[index];
+            
+            document.getElementById('customProductName').value = item.product || '';
+            document.getElementById('customDescription').value = item.description || '';
+            document.getElementById('customUnitPrice').value = item.unitPrice || '';
+            document.getElementById('customQty').value = item.qty || 1;
+            document.getElementById('customDrawingNo').value = item.drawingNo || '';
+            document.getElementById('customItemModal').style.display = 'flex';
+        }
+
+        // Update saveCustomItem to handle editing
+        function saveCustomItem() {
+            const name = document.getElementById('customProductName').value.trim();
+            const description = document.getElementById('customDescription').value.trim();
+            const unitPrice = parseFloat(document.getElementById('customUnitPrice').value) || 0;
+            const qty = parseInt(document.getElementById('customQty').value) || 1;
+            const drawingNo = document.getElementById('customDrawingNo').value.trim();
+
+            if (!name) {
+                showMessage('Please enter product name', 'error');
+                return;
+            }
+            if (!unitPrice) {
+                showMessage('Please enter unit price', 'error');
+                return;
+            }
+
+            const itemData = {
+                type: 'custom',
+                product: name,
+                displayName: name,
+                description: description,
+                drawingNo: drawingNo,
+                width: 0,
+                depth: 0,
+                height: 0,
+                material: '',
+                accessories: [],
+                qty: qty,
+                unitPrice: unitPrice,
+                amount: unitPrice * qty
+            };
+
+            if (editingCustomIndex !== null) {
+                // Preserve displayName if it was different
+                if (lineItems[editingCustomIndex].displayName !== lineItems[editingCustomIndex].product) {
+                    itemData.displayName = lineItems[editingCustomIndex].displayName;
+                }
+                lineItems[editingCustomIndex] = itemData;
+                editingCustomIndex = null;
+                showMessage('Custom item updated', 'success');
+            } else {
+                lineItems.push(itemData);
+                showMessage('Custom item added', 'success');
+            }
+
+            closeCustomItem();
+            renderLineItems();
+            calculateTotals();
+            markUnsaved();
+            autoSaveEstimate();
+        }
+
+        function closeCustomItem() {
+            document.getElementById('customItemModal').style.display = 'none';
+            editingCustomIndex = null;
+        }
+
+        // ===== TOAST NOTIFICATION (transparent center overlay) =====
+        function showToast(message) {
+            // Remove existing toast
+            const existing = document.querySelector('.toast-notification');
+            if (existing) existing.remove();
+            
+            const toast = document.createElement('div');
+            toast.className = 'toast-notification';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => toast.remove(), 1500);
+        }
+
+        // ===== CSV IMPORT =====
+        let csvParsedItems = [];
+        
+        function openCSVImport() {
+            document.getElementById('csvImportModal').style.display = 'flex';
+            document.getElementById('csvInput').value = '';
+            document.getElementById('csvStep1').style.display = 'block';
+            document.getElementById('csvStep2').style.display = 'none';
+            csvParsedItems = [];
+        }
+
+        function closeCSVImport() {
+            document.getElementById('csvImportModal').style.display = 'none';
+            csvParsedItems = [];
+        }
+        
+        function showCSVStep1() {
+            document.getElementById('csvStep1').style.display = 'block';
+            document.getElementById('csvStep2').style.display = 'none';
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        async function parseCSVForPreview() {
+            const csvText = document.getElementById('csvInput').value.trim();
+            
+            if (!csvText) {
+                showMessage('Please paste CSV data', 'error');
+                return;
+            }
+
+            showLoadingOverlay('Parsing CSV', 'Loading product data...', '');
+
+            // Load products if needed
+            if (bulkData.products.length === 0) {
+                try {
+                    const productsResponse = await fetch(`${SCRIPT_URL}?action=getProducts`);
+                    const productsData = await productsResponse.json();
+                    bulkData.products = productsData.products || [];
+                } catch (e) {
+                    hideLoadingOverlay();
+                    showMessage('Error loading products', 'error');
+                    return;
+                }
+            }
+
+            const lines = csvText.split('\n').filter(line => line.trim());
+            csvParsedItems = [];
+            let validCount = 0;
+            let errorCount = 0;
+
+            for (let i = 0; i < lines.length; i++) {
+                updateLoadingOverlay('Parsing CSV', `Row ${i + 1} of ${lines.length}`, '');
+                
+                const cols = parseCSVLine(lines[i]);
+                if (i === 0 && cols[0].toLowerCase() === 'product') continue;
+                
+                const [product, width, depth, height, grade, addons, qty, displayName, drawingNo] = cols;
+                
+                const item = {
+                    rowNum: i + 1,
+                    product: product || '',
+                    width: width || '',
+                    depth: depth || '',
+                    height: height || '',
+                    grade: (grade || '').toUpperCase(),
+                    addonsRaw: addons || '',
+                    qty: parseInt(qty) || 1,
+                    displayName: displayName || '',
+                    drawingNo: drawingNo || '',
+                    valid: true,
+                    status: '',
+                    statusType: 'success',
+                    productOptions: [],
+                    addonOptions: {},
+                    selectedAddons: [],
+                    accessoriesWithCategories: []
+                };
+
+                // Validate product
+                if (!item.product) {
+                    item.valid = false;
+                    item.status = 'Missing product';
+                    item.statusType = 'error';
+                } else if (!bulkData.products.includes(item.product)) {
+                    // Find similar products
+                    item.productOptions = bulkData.products.filter(p => 
+                        p.toLowerCase().includes(item.product.toLowerCase()) ||
+                        item.product.toLowerCase().includes(p.toLowerCase())
+                    );
+                    if (item.productOptions.length === 0) {
+                        item.productOptions = [...bulkData.products];
+                    }
+                    item.valid = false;
+                    item.status = `Unknown product`;
+                    item.statusType = 'error';
+                }
+
+                // Validate grade
+                if (!['GI', 'SS202', 'SS304'].includes(item.grade)) {
+                    item.valid = false;
+                    item.status = item.status ? item.status + ', invalid grade' : 'Invalid grade';
+                    item.statusType = 'error';
+                }
+
+                // Validate dimensions
+                if (!item.width || !item.depth || !item.height) {
+                    item.valid = false;
+                    item.status = item.status ? item.status + ', missing dimensions' : 'Missing dimensions';
+                    item.statusType = 'error';
+                }
+
+                // Fetch add-on options if product is valid
+                if (bulkData.products.includes(item.product) && ['GI', 'SS202', 'SS304'].includes(item.grade)) {
+                    try {
+                        const calcResponse = await fetch(`${SCRIPT_URL}?action=calculate&product=${encodeURIComponent(item.product)}&width=${item.width || 24}&depth=${item.depth || 24}&height=${item.height || 34}&material=${item.grade}&accessories=`);
+                        const calcData = await calcResponse.json();
+                        
+                        if (calcData.accessories) {
+                            item.addonOptions = calcData.accessories;
+                            
+                            // Parse and validate addons
+                            const rawAddons = item.addonsRaw ? item.addonsRaw.split(',').map(a => a.trim()).filter(a => a) : [];
+                            const allAvailableAddons = {};
+                            
+                            Object.entries(calcData.accessories).forEach(([category, options]) => {
+                                options.forEach(opt => {
+                                    allAvailableAddons[opt.name.toLowerCase()] = { name: opt.name, category };
+                                });
+                            });
+
+                            rawAddons.forEach(addon => {
+                                const exactMatch = allAvailableAddons[addon.toLowerCase()];
+                                if (exactMatch) {
+                                    item.selectedAddons.push(exactMatch.name);
+                                    item.accessoriesWithCategories.push({ category: exactMatch.category, name: exactMatch.name });
+                                } else {
+                                    // Check if category name
+                                    const isCategory = Object.keys(calcData.accessories).some(cat => 
+                                        cat.toLowerCase() === addon.toLowerCase()
+                                    );
+                                    if (isCategory) {
+                                        item.status = item.status ? item.status + `, "${addon}" is a category` : `"${addon}" is a category name, not an add-on`;
+                                        item.statusType = item.statusType === 'error' ? 'error' : 'warning';
+                                    } else {
+                                        // Find partial matches for suggestions
+                                        const partialMatches = Object.entries(allAvailableAddons)
+                                            .filter(([key, val]) => key.includes(addon.toLowerCase()) || addon.toLowerCase().includes(key))
+                                            .map(([key, val]) => val.name);
+                                        
+                                        if (partialMatches.length > 0) {
+                                            item.status = item.status ? item.status + `, "${addon}" → select from dropdown` : `"${addon}" not exact - use dropdown to select`;
+                                        } else {
+                                            item.status = item.status ? item.status + `, "${addon}" not found` : `"${addon}" not found`;
+                                        }
+                                        item.statusType = item.statusType === 'error' ? 'error' : 'warning';
+                                    }
+                                }
+                            });
+                        }
+                    } catch (e) {
+                        console.error('Error fetching add-ons:', e);
+                    }
+                }
+
+                if (item.valid && !item.status) {
+                    item.status = '✓ Ready';
+                    validCount++;
+                } else if (!item.valid) {
+                    errorCount++;
+                }
+
+                csvParsedItems.push(item);
+            }
+
+            hideLoadingOverlay();
+            renderCSVPreviewTable();
+            document.getElementById('csvPreviewStatus').innerHTML = `<strong>${csvParsedItems.length}</strong> rows parsed. <span style="color: var(--success);">${validCount} ready</span>${errorCount > 0 ? `, <span style="color: var(--error);">${errorCount} errors</span>` : ''}`;
+            document.getElementById('csvStep1').style.display = 'none';
+            document.getElementById('csvStep2').style.display = 'block';
+        }
+
+        function renderCSVPreviewTable() {
+            const tbody = document.getElementById('csvPreviewBody');
+            
+            tbody.innerHTML = csvParsedItems.map((item, idx) => {
+                const bgColor = item.statusType === 'error' ? 'rgba(220, 53, 69, 0.1)' : 
+                               item.statusType === 'warning' ? 'rgba(255, 193, 7, 0.1)' : '';
+                
+                // Product dropdown if invalid
+                let productCell = item.product;
+                if (item.productOptions.length > 0 && !bulkData.products.includes(item.product)) {
+                    productCell = `<select onchange="updateCSVItemProduct(${idx}, this.value)" style="width: 100%; font-size: 0.75rem; padding: 2px;">
+                        <option value="">-- Select --</option>
+                        ${item.productOptions.map(p => `<option value="${p}">${p}</option>`).join('')}
+                    </select>`;
+                }
+                
+                // Add-on dropdowns
+                let addonsCell = item.selectedAddons.join(', ') || '-';
+                if (Object.keys(item.addonOptions).length > 0) {
+                    addonsCell = Object.entries(item.addonOptions).map(([cat, opts]) => {
+                        const currentVal = item.accessoriesWithCategories.find(a => a.category === cat)?.name || '';
+                        return `<select onchange="updateCSVItemAddon(${idx}, '${cat}', this.value)" style="width: 100%; font-size: 0.7rem; padding: 1px; margin-bottom: 2px;">
+                            <option value="">No ${cat}</option>
+                            ${opts.map(o => `<option value="${o.name}" ${o.name === currentVal ? 'selected' : ''}>${o.name}</option>`).join('')}
+                        </select>`;
+                    }).join('');
+                }
+
+                return `<tr style="background: ${bgColor}; border-bottom: 1px solid var(--border);">
+                    <td style="padding: 0.4rem; text-align: center;">
+                        <input type="checkbox" class="csv-item-check" data-idx="${idx}" ${item.valid ? 'checked' : ''} ${item.statusType === 'error' && !bulkData.products.includes(item.product) ? 'disabled' : ''}>
+                    </td>
+                    <td style="padding: 0.4rem;">${productCell}</td>
+                    <td style="padding: 0.4rem; text-align: center;">${item.width}×${item.depth}×${item.height}</td>
+                    <td style="padding: 0.4rem; text-align: center;">${item.grade}</td>
+                    <td style="padding: 0.4rem; min-width: 150px;">${addonsCell}</td>
+                    <td style="padding: 0.4rem; text-align: center;">${item.qty}</td>
+                    <td style="padding: 0.4rem;">${item.displayName || '-'}</td>
+                    <td style="padding: 0.4rem;">${item.drawingNo || '-'}</td>
+                    <td style="padding: 0.4rem; font-size: 0.7rem; color: ${item.statusType === 'error' ? 'var(--error)' : item.statusType === 'warning' ? 'var(--accent)' : 'var(--success)'};">${item.status}</td>
+                </tr>`;
+            }).join('');
+        }
+
+        function updateCSVItemProduct(idx, value) {
+            csvParsedItems[idx].product = value;
+            if (bulkData.products.includes(value)) {
+                csvParsedItems[idx].valid = true;
+                csvParsedItems[idx].status = '✓ Ready';
+                csvParsedItems[idx].statusType = 'success';
+                csvParsedItems[idx].productOptions = [];
+                // Re-fetch add-ons for new product
+                fetchCSVItemAddons(idx);
+            }
+            renderCSVPreviewTable();
+        }
+
+        async function fetchCSVItemAddons(idx) {
+            const item = csvParsedItems[idx];
+            try {
+                const calcResponse = await fetch(`${SCRIPT_URL}?action=calculate&product=${encodeURIComponent(item.product)}&width=${item.width || 24}&depth=${item.depth || 24}&height=${item.height || 34}&material=${item.grade}&accessories=`);
+                const calcData = await calcResponse.json();
+                if (calcData.accessories) {
+                    item.addonOptions = calcData.accessories;
+                }
+            } catch (e) {
+                console.error('Error fetching add-ons:', e);
+            }
+            renderCSVPreviewTable();
+        }
+
+        function updateCSVItemAddon(idx, category, value) {
+            const item = csvParsedItems[idx];
+            // Remove existing addon for this category
+            item.accessoriesWithCategories = item.accessoriesWithCategories.filter(a => a.category !== category);
+            item.selectedAddons = item.selectedAddons.filter(a => {
+                const found = item.accessoriesWithCategories.find(acc => acc.name === a);
+                return found;
+            });
+            
+            // Add new addon if selected
+            if (value) {
+                item.accessoriesWithCategories.push({ category, name: value });
+                item.selectedAddons.push(value);
+            }
+            
+            // Update display
+            renderCSVPreviewTable();
+        }
+
+        async function importCSVFromPreview() {
+            const selectedItems = csvParsedItems.filter((item, idx) => {
+                const checkbox = document.querySelector(`.csv-item-check[data-idx="${idx}"]`);
+                return checkbox && checkbox.checked && item.valid;
+            });
+
+            if (selectedItems.length === 0) {
+                showMessage('No valid items selected', 'error');
+                return;
+            }
+
+            closeCSVImport();
+            showLoadingOverlay('Importing Items', `Processing ${selectedItems.length} items...`, '');
+
+            let added = 0;
+            let failed = 0;
+
+            for (const item of selectedItems) {
+                updateLoadingOverlay('Importing Items', `${item.product} (${item.grade})`, `${added + 1} of ${selectedItems.length}`);
+
+                try {
+                    const url = `${SCRIPT_URL}?action=calculate&product=${encodeURIComponent(item.product)}&width=${item.width}&depth=${item.depth}&height=${item.height}&material=${item.grade}&accessories=${encodeURIComponent(item.selectedAddons.join(','))}`;
+                    
+                    const response = await fetch(url);
+                    const data = await response.json();
+
+                    if (data.error) {
+                        failed++;
+                        continue;
+                    }
+
+                    lineItems.push({
+                        product: item.product,
+                        width: parseFloat(item.width),
+                        depth: parseFloat(item.depth),
+                        height: parseFloat(item.height),
+                        material: item.grade,
+                        accessories: item.selectedAddons,
+                        accessoriesWithCategories: item.accessoriesWithCategories,
+                        qty: item.qty,
+                        unitPrice: data.totalPrice,
+                        amount: data.totalPrice * item.qty,
+                        displayName: item.displayName || undefined,
+                        drawingNo: item.drawingNo || undefined
+                    });
+
+                    added++;
+                } catch (err) {
+                    failed++;
+                }
+            }
+
+            hideLoadingOverlay();
+            renderLineItems();
+            calculateTotals();
+            markUnsaved();
+            showToast(`Imported ${added} items${failed > 0 ? ` (${failed} failed)` : ''}`);
+        }
+
+        // ===== LOADING OVERLAY =====
+        function showLoadingOverlay(title, status, progress) {
+            document.getElementById('loadingOverlayTitle').textContent = title || 'Processing...';
+            document.getElementById('loadingOverlayStatus').textContent = status || '';
+            document.getElementById('loadingOverlayProgress').textContent = progress || '';
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function updateLoadingOverlay(title, status, progress) {
+            if (title) document.getElementById('loadingOverlayTitle').textContent = title;
+            if (status !== undefined) document.getElementById('loadingOverlayStatus').textContent = status;
+            if (progress !== undefined) document.getElementById('loadingOverlayProgress').textContent = progress;
+        }
+
+        function hideLoadingOverlay() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        // ===== CONFIRMATION TOAST =====
+        function showConfirmationToast(message) {
+            const toast = document.getElementById('confirmationToast');
+            document.getElementById('confirmationMessage').textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
+        }
+
+        function hideConfirmationToast() {
+            document.getElementById('confirmationToast').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>
